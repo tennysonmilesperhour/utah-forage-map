@@ -63,6 +63,8 @@ export default function App({ path = '/map' }) {
   const [accountInitialTab, setAccountInitialTab] = useState(() => initialParams.get('tab') || 'overview')
   const [followTarget] = useState(initialParams.get('follow'))
   const [followHandled, setFollowHandled] = useState(false)
+  const [followPromptShown, setFollowPromptShown] = useState(false)
+  const [accountLinkHandled, setAccountLinkHandled] = useState(null)
   const [observationHandled, setObservationHandled] = useState(false)
   const [toast, setToast] = useState('')
   const [userZoneFitKey, setZoneFitKey] = useState(null)
@@ -107,29 +109,53 @@ export default function App({ path = '/map' }) {
     longitude: viewport.west <= viewport.east ? (viewport.west + viewport.east) / 2 : ((viewport.west + viewport.east + 360) / 2 + 180) % 360 - 180,
   } : null
 
-  useEffect(() => {
-    if (!initialTaxonId || species.length === 0) return
-    const match = species.find(item => item.inaturalist_taxon_id === initialTaxonId)
-    if (!match) return
-    setFilters(current => ({ ...current, taxon_id: undefined, species_id: match.id }))
-  }, [initialTaxonId, species])
+  // A taxon from the URL becomes a species filter as soon as the species list loads. This is
+  // adjusted during render (not in an effect) and only while the filter still holds that taxon.
+  const taxonMatch = initialTaxonId && filters.taxon_id === initialTaxonId
+    ? species.find(item => item.inaturalist_taxon_id === initialTaxonId)
+    : undefined
+  if (taxonMatch) {
+    setFilters(current => ({ ...current, taxon_id: undefined, species_id: taxonMatch.id }))
+  }
 
-  useEffect(() => {
-    if (!initialObservationId || observationHandled) return
-    // A shared record can sit outside the loaded map window, so wait for the record itself
-    // before deciding where to fly.
+  // A shared record can sit outside the loaded map window, so wait for the record itself
+  // before deciding where to fly. This runs once, during render, when the record is known.
+  if (initialObservationId && !observationHandled) {
     const match = sightings.find(item => item.id === initialObservationId) ?? sharedRecord.data
     // Open a missing record's panel after its first failed load rather than waiting out the retries.
-    if (!match && sharedRecord.isPending && !sharedRecord.failureCount) return
-    setSelected(match ?? { id: initialObservationId })
-    setObservationHandled(true)
-    if (Number.isFinite(match?.latitude) && Number.isFinite(match?.longitude)) {
-      setMapAreaSelected(true)
-      setMapSettled(false)
-      setViewport(null)
-      setFlyTarget({ center: [match.longitude, match.latitude], selectedAt: Date.now() })
+    if (match || !sharedRecord.isPending || sharedRecord.failureCount) {
+      setSelected(match ?? { id: initialObservationId })
+      setObservationHandled(true)
+      if (Number.isFinite(match?.latitude) && Number.isFinite(match?.longitude)) {
+        setMapAreaSelected(true)
+        setMapSettled(false)
+        setViewport(null)
+        // A new object each time is what moves the map; MapView compares by identity.
+        setFlyTarget({ center: [match.longitude, match.latitude] })
+      }
     }
-  }, [initialObservationId, observationHandled, sightings, sharedRecord.data, sharedRecord.isPending, sharedRecord.failureCount])
+  }
+
+  // A follow link asks a guest to register once, after the sign-in check finishes.
+  if (!authLoading && !followHandled && followTarget && !user && !followPromptShown) {
+    setFollowPromptShown(true)
+    setPendingAction('follow')
+    setAuthMode('register')
+  }
+
+  // An /account link opens the account for a member, or the sign-in form for a guest.
+  const accountLinkState = authLoading || typeof window === 'undefined' || window.location.pathname !== '/account'
+    ? null
+    : user ? 'member' : 'guest'
+  if (accountLinkState && accountLinkState !== accountLinkHandled) {
+    setAccountLinkHandled(accountLinkState)
+    if (accountLinkState === 'member') {
+      setAccountInitialTab(initialParams.get('tab') || 'overview')
+      setAccountOpen(true)
+    } else {
+      setAuthMode('login')
+    }
+  }
 
   useEffect(() => {
     // The toolbar wraps onto a second row on narrower screens; panels below it read its height.
@@ -150,12 +176,7 @@ export default function App({ path = '/map' }) {
   }, [toast])
 
   useEffect(() => {
-    if (authLoading || followHandled || !followTarget) return
-    if (!user) {
-      setPendingAction('follow')
-      setAuthMode('register')
-      return
-    }
+    if (authLoading || followHandled || !followTarget || !user) return
     const [kind, value] = followTarget.split(':')
     const payload = kind === 'species'
       ? { kind, species_taxon_id: Number(value) }
@@ -170,18 +191,6 @@ export default function App({ path = '/map' }) {
     // The handoff is consumed once after authentication resolves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, followHandled, followTarget, user])
-
-  useEffect(() => {
-    if (authLoading || window.location.pathname !== '/account') return
-    if (user) {
-      setAccountInitialTab(initialParams.get('tab') || 'overview')
-      setAccountOpen(true)
-    } else {
-      setAuthMode('login')
-    }
-    // Account links are interpreted once on load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, user])
 
   useEffect(() => {
     applyPageMetadata(activeView)
