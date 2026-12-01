@@ -1,0 +1,1513 @@
+{
+  "date": "2026-12-01",
+  "site": "https://worldmushroomforaging.org",
+  "days": 7,
+  "traffic": {
+    "available": false,
+    "reason": "CRON_SECRET is not set for this run"
+  },
+  "prune": {
+    "skipped": true
+  },
+  "checks": {
+    "catalog": {
+      "status": 200,
+      "datasets": [
+        {
+          "id": "seasonality",
+          "format": "json",
+          "status": 200,
+          "ms": 235,
+          "rows": 147,
+          "expected_rows": 147
+        },
+        {
+          "id": "seasonality",
+          "format": "csv",
+          "status": 200,
+          "ms": 148,
+          "rows": null,
+          "expected_rows": 147
+        },
+        {
+          "id": "herb-seasonality",
+          "format": "json",
+          "status": 200,
+          "ms": 257,
+          "rows": 182,
+          "expected_rows": 182
+        },
+        {
+          "id": "herb-seasonality",
+          "format": "csv",
+          "status": 200,
+          "ms": 162,
+          "rows": null,
+          "expected_rows": 182
+        },
+        {
+          "id": "lookalikes",
+          "format": "json",
+          "status": 200,
+          "ms": 150,
+          "rows": 396,
+          "expected_rows": 396
+        },
+        {
+          "id": "lookalikes",
+          "format": "csv",
+          "status": 200,
+          "ms": 172,
+          "rows": null,
+          "expected_rows": 396
+        },
+        {
+          "id": "herb-lookalikes",
+          "format": "json",
+          "status": 200,
+          "ms": 174,
+          "rows": 160,
+          "expected_rows": 160
+        },
+        {
+          "id": "herb-lookalikes",
+          "format": "csv",
+          "status": 200,
+          "ms": 164,
+          "rows": null,
+          "expected_rows": 160
+        },
+        {
+          "id": "species",
+          "format": "json",
+          "status": 200,
+          "ms": 151,
+          "rows": 108,
+          "expected_rows": 108
+        },
+        {
+          "id": "species",
+          "format": "csv",
+          "status": 200,
+          "ms": 149,
+          "rows": null,
+          "expected_rows": 108
+        },
+        {
+          "id": "regions",
+          "format": "json",
+          "status": 200,
+          "ms": 146,
+          "rows": 10,
+          "expected_rows": 10
+        },
+        {
+          "id": "regions",
+          "format": "csv",
+          "status": 200,
+          "ms": 144,
+          "rows": null,
+          "expected_rows": 10
+        },
+        {
+          "id": "regional-signal",
+          "format": "json",
+          "status": 200,
+          "ms": 1755,
+          "rows": null,
+          "expected_rows": null
+        }
+      ]
+    },
+    "/llms.txt": {
+      "status": 200,
+      "ms": 240,
+      "bytes": 3997
+    },
+    "/robots.txt": {
+      "status": 200,
+      "ms": 157
+    },
+    "/.well-known/api-catalog": {
+      "status": 200,
+      "ms": 175
+    },
+    "/.well-known/mcp/server-card.json": {
+      "status": 200,
+      "ms": 148
+    },
+    "/learn/species/morel.md": {
+      "status": 200,
+      "ms": 149,
+      "canonical_link": "<https://worldmushroomforaging.org/learn/species/morel>; rel=\"canonical\""
+    },
+    "/data": {
+      "status": 200,
+      "ms": 135
+    },
+    "mcp": {
+      "initialize": {
+        "status": 200,
+        "ok": true
+      },
+      "tools": [
+        "search_species",
+        "get_species_guide",
+        "seasonality",
+        "in_season_near",
+        "list_regions"
+      ],
+      "calls": [
+        {
+          "tool": "search_species",
+          "status": 200,
+          "ms": 153,
+          "is_error": false,
+          "has_notice": true,
+          "has_cite_url": true
+        },
+        {
+          "tool": "get_species_guide",
+          "status": 200,
+          "ms": 213,
+          "is_error": false,
+          "has_notice": true,
+          "has_cite_url": true
+        },
+        {
+          "tool": "seasonality",
+          "status": 200,
+          "ms": 897,
+          "is_error": false,
+          "has_notice": true,
+          "has_cite_url": true
+        },
+        {
+          "tool": "in_season_near",
+          "status": 200,
+          "ms": 242,
+          "is_error": false,
+          "has_notice": true,
+          "has_cite_url": true
+        },
+        {
+          "tool": "list_regions",
+          "status": 200,
+          "ms": 140,
+          "is_error": false,
+          "has_notice": true,
+          "has_cite_url": true
+        }
+      ]
+    }
+  },
+  "regional_signal": {
+    "generated_on": "2026-12-01",
+    "min_species_sample": 3,
+    "source": "Reviewed public observations on World Mushroom Foraging, mostly research-grade iNaturalist records",
+    "notice": "A map observation is not an identification. Never eat a wild mushroom based on this data.",
+    "regions": [
+      {
+        "slug": "pacific-northwest",
+        "name": "Pacific Northwest",
+        "hemisphere": "north",
+        "observations_90d": 5475,
+        "observations_14d": 658,
+        "species_count_90d": 20,
+        "latest_observed_on": "2026-11-30",
+        "outlook": [
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 332,
+            "observations_30d": 1136,
+            "previous_30d": 1238
+          },
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 111,
+            "observations_30d": 265,
+            "previous_30d": 193
+          },
+          {
+            "taxon_id": 48701,
+            "common_name": "King Bolete",
+            "latin_name": "Boletus edulis",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 66,
+            "observations_30d": 147,
+            "previous_30d": 311
+          },
+          {
+            "taxon_id": 48215,
+            "common_name": "Lobster Mushroom",
+            "latin_name": "Hypomyces lactifluorum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 66,
+            "observations_30d": 172,
+            "previous_30d": 284
+          },
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 58,
+            "observations_30d": 209,
+            "previous_30d": 280
+          },
+          {
+            "taxon_id": 48443,
+            "common_name": "Gem-studded Puffball",
+            "latin_name": "Lycoperdon perlatum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 8,
+            "observations_30d": 21,
+            "previous_30d": 31
+          },
+          {
+            "taxon_id": 154735,
+            "common_name": "Deadly Galerina",
+            "latin_name": "Galerina marginata",
+            "status": "starting",
+            "confidence": "high",
+            "observations_14d": 7,
+            "observations_30d": 14,
+            "previous_30d": 7
+          },
+          {
+            "taxon_id": 49158,
+            "common_name": "Lion's Mane",
+            "latin_name": "Hericium erinaceus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 4,
+            "observations_30d": 13,
+            "previous_30d": 14
+          },
+          {
+            "taxon_id": 521711,
+            "common_name": "Western Matsutake",
+            "latin_name": "Tricholoma murrillianum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 4,
+            "observations_30d": 22,
+            "previous_30d": 147
+          },
+          {
+            "taxon_id": 48521,
+            "common_name": "Common Ink Cap",
+            "latin_name": "Coprinopsis atramentaria",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 8,
+            "previous_30d": 7
+          },
+          {
+            "taxon_id": 52135,
+            "common_name": "Death Cap",
+            "latin_name": "Amanita phalloides",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 8,
+            "previous_30d": 18
+          },
+          {
+            "taxon_id": 48494,
+            "common_name": "Oyster Mushroom",
+            "latin_name": "Pleurotus ostreatus",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 2,
+            "previous_30d": 2
+          },
+          {
+            "taxon_id": 499666,
+            "common_name": "Rainbow Chanterelle",
+            "latin_name": "Cantharellus roseocanus",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 1,
+            "previous_30d": 3
+          },
+          {
+            "taxon_id": 155197,
+            "common_name": "Saffron Milk Cap",
+            "latin_name": "Lactarius deliciosus",
+            "status": "likely",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 3,
+            "previous_30d": 0
+          }
+        ]
+      },
+      {
+        "slug": "rocky-mountains",
+        "name": "Rocky Mountains",
+        "hemisphere": "north",
+        "observations_90d": 738,
+        "observations_14d": 25,
+        "species_count_90d": 22,
+        "latest_observed_on": "2026-11-29",
+        "outlook": [
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 11,
+            "observations_30d": 77,
+            "previous_30d": 104
+          },
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 4,
+            "observations_30d": 12,
+            "previous_30d": 17
+          },
+          {
+            "taxon_id": 49158,
+            "common_name": "Lion's Mane",
+            "latin_name": "Hericium erinaceus",
+            "status": "starting",
+            "confidence": "medium",
+            "observations_14d": 3,
+            "observations_30d": 3,
+            "previous_30d": 0
+          },
+          {
+            "taxon_id": 117308,
+            "common_name": "Green-spored Parasol",
+            "latin_name": "Chlorophyllum molybdites",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 2,
+            "observations_30d": 4,
+            "previous_30d": 12
+          },
+          {
+            "taxon_id": 521711,
+            "common_name": "Western Matsutake",
+            "latin_name": "Tricholoma murrillianum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 2,
+            "observations_30d": 2,
+            "previous_30d": 14
+          },
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 2,
+            "previous_30d": 35
+          },
+          {
+            "taxon_id": 48443,
+            "common_name": "Gem-studded Puffball",
+            "latin_name": "Lycoperdon perlatum",
+            "status": "likely",
+            "confidence": "medium",
+            "observations_14d": 1,
+            "observations_30d": 1,
+            "previous_30d": 7
+          },
+          {
+            "taxon_id": 143563,
+            "common_name": "Meadow Mushroom",
+            "latin_name": "Agaricus campestris",
+            "status": "starting",
+            "confidence": "medium",
+            "observations_14d": 1,
+            "observations_30d": 2,
+            "previous_30d": 1
+          },
+          {
+            "taxon_id": 48521,
+            "common_name": "Common Ink Cap",
+            "latin_name": "Coprinopsis atramentaria",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 2,
+            "previous_30d": 8
+          },
+          {
+            "taxon_id": 48701,
+            "common_name": "King Bolete",
+            "latin_name": "Boletus edulis",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 7
+          },
+          {
+            "taxon_id": 48215,
+            "common_name": "Lobster Mushroom",
+            "latin_name": "Hypomyces lactifluorum",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 2,
+            "previous_30d": 13
+          },
+          {
+            "taxon_id": 48494,
+            "common_name": "Oyster Mushroom",
+            "latin_name": "Pleurotus ostreatus",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 4,
+            "previous_30d": 2
+          },
+          {
+            "taxon_id": 499666,
+            "common_name": "Rainbow Chanterelle",
+            "latin_name": "Cantharellus roseocanus",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 4
+          },
+          {
+            "taxon_id": 499696,
+            "common_name": "Rocky Mountain Porcini",
+            "latin_name": "Boletus rubriceps",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 3
+          }
+        ]
+      },
+      {
+        "slug": "northeastern-north-america",
+        "name": "Northeastern North America",
+        "hemisphere": "north",
+        "observations_90d": 16747,
+        "observations_14d": 681,
+        "species_count_90d": 23,
+        "latest_observed_on": "2026-11-29",
+        "outlook": [
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 567,
+            "observations_30d": 1448,
+            "previous_30d": 2019
+          },
+          {
+            "taxon_id": 49158,
+            "common_name": "Lion's Mane",
+            "latin_name": "Hericium erinaceus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 31,
+            "observations_30d": 124,
+            "previous_30d": 185
+          },
+          {
+            "taxon_id": 48494,
+            "common_name": "Oyster Mushroom",
+            "latin_name": "Pleurotus ostreatus",
+            "status": "starting",
+            "confidence": "high",
+            "observations_14d": 28,
+            "observations_30d": 77,
+            "previous_30d": 19
+          },
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 18,
+            "observations_30d": 289,
+            "previous_30d": 850
+          },
+          {
+            "taxon_id": 154735,
+            "common_name": "Deadly Galerina",
+            "latin_name": "Galerina marginata",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 12,
+            "observations_30d": 63,
+            "previous_30d": 84
+          },
+          {
+            "taxon_id": 53714,
+            "common_name": "Hen of the Woods",
+            "latin_name": "Grifola frondosa",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 8,
+            "observations_30d": 92,
+            "previous_30d": 1382
+          },
+          {
+            "taxon_id": 53713,
+            "common_name": "Chicken of the Woods",
+            "latin_name": "Laetiporus sulphureus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 7,
+            "observations_30d": 60,
+            "previous_30d": 627
+          },
+          {
+            "taxon_id": 55927,
+            "common_name": "Common Earthball",
+            "latin_name": "Scleroderma citrinum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 3,
+            "observations_30d": 8,
+            "previous_30d": 90
+          },
+          {
+            "taxon_id": 48443,
+            "common_name": "Gem-studded Puffball",
+            "latin_name": "Lycoperdon perlatum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 3,
+            "observations_30d": 6,
+            "previous_30d": 99
+          },
+          {
+            "taxon_id": 48215,
+            "common_name": "Lobster Mushroom",
+            "latin_name": "Hypomyces lactifluorum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 3,
+            "observations_30d": 5,
+            "previous_30d": 37
+          },
+          {
+            "taxon_id": 57692,
+            "common_name": "Giant Puffball",
+            "latin_name": "Calvatia gigantea",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 14,
+            "previous_30d": 302
+          },
+          {
+            "taxon_id": 48521,
+            "common_name": "Common Ink Cap",
+            "latin_name": "Coprinopsis atramentaria",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 6,
+            "previous_30d": 19
+          },
+          {
+            "taxon_id": 52135,
+            "common_name": "Death Cap",
+            "latin_name": "Amanita phalloides",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 4,
+            "previous_30d": 29
+          },
+          {
+            "taxon_id": 125390,
+            "common_name": "Destroying Angel",
+            "latin_name": "Amanita bisporigera",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 9
+          },
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 17,
+            "previous_30d": 523
+          },
+          {
+            "taxon_id": 117308,
+            "common_name": "Green-spored Parasol",
+            "latin_name": "Chlorophyllum molybdites",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 67
+          },
+          {
+            "taxon_id": 126831,
+            "common_name": "Jack-o'-lantern",
+            "latin_name": "Omphalotus illudens",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 13,
+            "previous_30d": 424
+          },
+          {
+            "taxon_id": 48701,
+            "common_name": "King Bolete",
+            "latin_name": "Boletus edulis",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 7
+          }
+        ]
+      },
+      {
+        "slug": "southeastern-north-america",
+        "name": "Southeastern North America",
+        "hemisphere": "north",
+        "observations_90d": 3262,
+        "observations_14d": 293,
+        "species_count_90d": 18,
+        "latest_observed_on": "2026-11-29",
+        "outlook": [
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 212,
+            "observations_30d": 510,
+            "previous_30d": 685
+          },
+          {
+            "taxon_id": 49158,
+            "common_name": "Lion's Mane",
+            "latin_name": "Hericium erinaceus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 28,
+            "observations_30d": 75,
+            "previous_30d": 59
+          },
+          {
+            "taxon_id": 48494,
+            "common_name": "Oyster Mushroom",
+            "latin_name": "Pleurotus ostreatus",
+            "status": "starting",
+            "confidence": "high",
+            "observations_14d": 16,
+            "observations_30d": 36,
+            "previous_30d": 14
+          },
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "starting",
+            "confidence": "high",
+            "observations_14d": 11,
+            "observations_30d": 33,
+            "previous_30d": 18
+          },
+          {
+            "taxon_id": 117308,
+            "common_name": "Green-spored Parasol",
+            "latin_name": "Chlorophyllum molybdites",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 8,
+            "observations_30d": 32,
+            "previous_30d": 217
+          },
+          {
+            "taxon_id": 53713,
+            "common_name": "Chicken of the Woods",
+            "latin_name": "Laetiporus sulphureus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 6,
+            "observations_30d": 51,
+            "previous_30d": 160
+          },
+          {
+            "taxon_id": 53714,
+            "common_name": "Hen of the Woods",
+            "latin_name": "Grifola frondosa",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 6,
+            "observations_30d": 39,
+            "previous_30d": 107
+          },
+          {
+            "taxon_id": 126831,
+            "common_name": "Jack-o'-lantern",
+            "latin_name": "Omphalotus illudens",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 2,
+            "observations_30d": 24,
+            "previous_30d": 152
+          },
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "likely",
+            "confidence": "medium",
+            "observations_14d": 1,
+            "observations_30d": 3,
+            "previous_30d": 6
+          },
+          {
+            "taxon_id": 48443,
+            "common_name": "Gem-studded Puffball",
+            "latin_name": "Lycoperdon perlatum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 6,
+            "previous_30d": 19
+          },
+          {
+            "taxon_id": 57692,
+            "common_name": "Giant Puffball",
+            "latin_name": "Calvatia gigantea",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 5,
+            "previous_30d": 14
+          },
+          {
+            "taxon_id": 55927,
+            "common_name": "Common Earthball",
+            "latin_name": "Scleroderma citrinum",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 1,
+            "previous_30d": 5
+          },
+          {
+            "taxon_id": 125390,
+            "common_name": "Destroying Angel",
+            "latin_name": "Amanita bisporigera",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 3
+          },
+          {
+            "taxon_id": 48215,
+            "common_name": "Lobster Mushroom",
+            "latin_name": "Hypomyces lactifluorum",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 10
+          },
+          {
+            "taxon_id": 143563,
+            "common_name": "Meadow Mushroom",
+            "latin_name": "Agaricus campestris",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 1,
+            "previous_30d": 2
+          }
+        ]
+      },
+      {
+        "slug": "western-europe",
+        "name": "Western Europe",
+        "hemisphere": "north",
+        "observations_90d": 22447,
+        "observations_14d": 1090,
+        "species_count_90d": 21,
+        "latest_observed_on": "2026-11-30",
+        "outlook": [
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 485,
+            "observations_30d": 2132,
+            "previous_30d": 4232
+          },
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 143,
+            "observations_30d": 976,
+            "previous_30d": 2179
+          },
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 93,
+            "observations_30d": 263,
+            "previous_30d": 362
+          },
+          {
+            "taxon_id": 48494,
+            "common_name": "Oyster Mushroom",
+            "latin_name": "Pleurotus ostreatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 62,
+            "observations_30d": 205,
+            "previous_30d": 144
+          },
+          {
+            "taxon_id": 155197,
+            "common_name": "Saffron Milk Cap",
+            "latin_name": "Lactarius deliciosus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 49,
+            "observations_30d": 110,
+            "previous_30d": 88
+          },
+          {
+            "taxon_id": 48701,
+            "common_name": "King Bolete",
+            "latin_name": "Boletus edulis",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 45,
+            "observations_30d": 329,
+            "previous_30d": 626
+          },
+          {
+            "taxon_id": 52135,
+            "common_name": "Death Cap",
+            "latin_name": "Amanita phalloides",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 37,
+            "observations_30d": 111,
+            "previous_30d": 261
+          },
+          {
+            "taxon_id": 154735,
+            "common_name": "Deadly Galerina",
+            "latin_name": "Galerina marginata",
+            "status": "starting",
+            "confidence": "high",
+            "observations_14d": 36,
+            "observations_30d": 81,
+            "previous_30d": 50
+          },
+          {
+            "taxon_id": 48443,
+            "common_name": "Gem-studded Puffball",
+            "latin_name": "Lycoperdon perlatum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 30,
+            "observations_30d": 195,
+            "previous_30d": 386
+          },
+          {
+            "taxon_id": 53713,
+            "common_name": "Chicken of the Woods",
+            "latin_name": "Laetiporus sulphureus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 24,
+            "observations_30d": 74,
+            "previous_30d": 329
+          },
+          {
+            "taxon_id": 48641,
+            "common_name": "Hedgehog Mushroom",
+            "latin_name": "Hydnum repandum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 14,
+            "observations_30d": 34,
+            "previous_30d": 54
+          },
+          {
+            "taxon_id": 143563,
+            "common_name": "Meadow Mushroom",
+            "latin_name": "Agaricus campestris",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 14,
+            "observations_30d": 30,
+            "previous_30d": 75
+          },
+          {
+            "taxon_id": 48607,
+            "common_name": "Black Trumpet",
+            "latin_name": "Craterellus cornucopioides",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 13,
+            "observations_30d": 52,
+            "previous_30d": 56
+          },
+          {
+            "taxon_id": 55927,
+            "common_name": "Common Earthball",
+            "latin_name": "Scleroderma citrinum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 13,
+            "observations_30d": 44,
+            "previous_30d": 124
+          },
+          {
+            "taxon_id": 48521,
+            "common_name": "Common Ink Cap",
+            "latin_name": "Coprinopsis atramentaria",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 9,
+            "observations_30d": 43,
+            "previous_30d": 92
+          },
+          {
+            "taxon_id": 53714,
+            "common_name": "Hen of the Woods",
+            "latin_name": "Grifola frondosa",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 7,
+            "observations_30d": 12,
+            "previous_30d": 107
+          },
+          {
+            "taxon_id": 47347,
+            "common_name": "Golden Chanterelle",
+            "latin_name": "Cantharellus cibarius",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 6,
+            "observations_30d": 21,
+            "previous_30d": 83
+          },
+          {
+            "taxon_id": 49158,
+            "common_name": "Lion's Mane",
+            "latin_name": "Hericium erinaceus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 6,
+            "observations_30d": 19,
+            "previous_30d": 26
+          },
+          {
+            "taxon_id": 57692,
+            "common_name": "Giant Puffball",
+            "latin_name": "Calvatia gigantea",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 3,
+            "observations_30d": 14,
+            "previous_30d": 50
+          },
+          {
+            "taxon_id": 117308,
+            "common_name": "Green-spored Parasol",
+            "latin_name": "Chlorophyllum molybdites",
+            "status": "likely",
+            "confidence": "medium",
+            "observations_14d": 1,
+            "observations_30d": 1,
+            "previous_30d": 3
+          }
+        ]
+      },
+      {
+        "slug": "northern-europe",
+        "name": "Northern Europe",
+        "hemisphere": "north",
+        "observations_90d": 5794,
+        "observations_14d": 59,
+        "species_count_90d": 19,
+        "latest_observed_on": "2026-11-29",
+        "outlook": [
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 11,
+            "observations_30d": 34,
+            "previous_30d": 64
+          },
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 10,
+            "observations_30d": 110,
+            "previous_30d": 637
+          },
+          {
+            "taxon_id": 47347,
+            "common_name": "Golden Chanterelle",
+            "latin_name": "Cantharellus cibarius",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 9,
+            "observations_30d": 40,
+            "previous_30d": 81
+          },
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 7,
+            "observations_30d": 97,
+            "previous_30d": 444
+          },
+          {
+            "taxon_id": 48494,
+            "common_name": "Oyster Mushroom",
+            "latin_name": "Pleurotus ostreatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 6,
+            "observations_30d": 37,
+            "previous_30d": 41
+          },
+          {
+            "taxon_id": 48443,
+            "common_name": "Gem-studded Puffball",
+            "latin_name": "Lycoperdon perlatum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 5,
+            "observations_30d": 21,
+            "previous_30d": 98
+          },
+          {
+            "taxon_id": 154735,
+            "common_name": "Deadly Galerina",
+            "latin_name": "Galerina marginata",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 3,
+            "observations_30d": 11,
+            "previous_30d": 16
+          },
+          {
+            "taxon_id": 48701,
+            "common_name": "King Bolete",
+            "latin_name": "Boletus edulis",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 3,
+            "observations_30d": 8,
+            "previous_30d": 71
+          },
+          {
+            "taxon_id": 48641,
+            "common_name": "Hedgehog Mushroom",
+            "latin_name": "Hydnum repandum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 2,
+            "observations_30d": 11,
+            "previous_30d": 31
+          },
+          {
+            "taxon_id": 55927,
+            "common_name": "Common Earthball",
+            "latin_name": "Scleroderma citrinum",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 8,
+            "previous_30d": 22
+          },
+          {
+            "taxon_id": 48521,
+            "common_name": "Common Ink Cap",
+            "latin_name": "Coprinopsis atramentaria",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 6,
+            "previous_30d": 17
+          },
+          {
+            "taxon_id": 49158,
+            "common_name": "Lion's Mane",
+            "latin_name": "Hericium erinaceus",
+            "status": "starting",
+            "confidence": "medium",
+            "observations_14d": 1,
+            "observations_30d": 2,
+            "previous_30d": 1
+          },
+          {
+            "taxon_id": 48607,
+            "common_name": "Black Trumpet",
+            "latin_name": "Craterellus cornucopioides",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 19,
+            "previous_30d": 47
+          },
+          {
+            "taxon_id": 53713,
+            "common_name": "Chicken of the Woods",
+            "latin_name": "Laetiporus sulphureus",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 10
+          },
+          {
+            "taxon_id": 52135,
+            "common_name": "Death Cap",
+            "latin_name": "Amanita phalloides",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 40
+          },
+          {
+            "taxon_id": 57692,
+            "common_name": "Giant Puffball",
+            "latin_name": "Calvatia gigantea",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 1,
+            "previous_30d": 11
+          },
+          {
+            "taxon_id": 53714,
+            "common_name": "Hen of the Woods",
+            "latin_name": "Grifola frondosa",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 1,
+            "previous_30d": 22
+          },
+          {
+            "taxon_id": 143563,
+            "common_name": "Meadow Mushroom",
+            "latin_name": "Agaricus campestris",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 3
+          },
+          {
+            "taxon_id": 155197,
+            "common_name": "Saffron Milk Cap",
+            "latin_name": "Lactarius deliciosus",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 4,
+            "previous_30d": 24
+          }
+        ]
+      },
+      {
+        "slug": "east-asia",
+        "name": "East Asia",
+        "hemisphere": "north",
+        "observations_90d": 543,
+        "observations_14d": 41,
+        "species_count_90d": 15,
+        "latest_observed_on": "2026-11-30",
+        "outlook": [
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 25,
+            "observations_30d": 88,
+            "previous_30d": 85
+          },
+          {
+            "taxon_id": 48494,
+            "common_name": "Oyster Mushroom",
+            "latin_name": "Pleurotus ostreatus",
+            "status": "starting",
+            "confidence": "high",
+            "observations_14d": 13,
+            "observations_30d": 21,
+            "previous_30d": 5
+          },
+          {
+            "taxon_id": 48443,
+            "common_name": "Gem-studded Puffball",
+            "latin_name": "Lycoperdon perlatum",
+            "status": "likely",
+            "confidence": "medium",
+            "observations_14d": 1,
+            "observations_30d": 3,
+            "previous_30d": 6
+          },
+          {
+            "taxon_id": 49158,
+            "common_name": "Lion's Mane",
+            "latin_name": "Hericium erinaceus",
+            "status": "likely",
+            "confidence": "medium",
+            "observations_14d": 1,
+            "observations_30d": 2,
+            "previous_30d": 5
+          },
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 10,
+            "previous_30d": 7
+          },
+          {
+            "taxon_id": 48607,
+            "common_name": "Black Trumpet",
+            "latin_name": "Craterellus cornucopioides",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 5,
+            "previous_30d": 2
+          },
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 2,
+            "previous_30d": 12
+          },
+          {
+            "taxon_id": 117308,
+            "common_name": "Green-spored Parasol",
+            "latin_name": "Chlorophyllum molybdites",
+            "status": "ending",
+            "confidence": "high",
+            "observations_14d": 0,
+            "observations_30d": 8,
+            "previous_30d": 23
+          },
+          {
+            "taxon_id": 53714,
+            "common_name": "Hen of the Woods",
+            "latin_name": "Grifola frondosa",
+            "status": "ending",
+            "confidence": "medium",
+            "observations_14d": 0,
+            "observations_30d": 0,
+            "previous_30d": 3
+          }
+        ]
+      },
+      {
+        "slug": "southern-australia",
+        "name": "Southern Australia",
+        "hemisphere": "south",
+        "observations_90d": 95,
+        "observations_14d": 22,
+        "species_count_90d": 6,
+        "latest_observed_on": "2026-11-30",
+        "outlook": [
+          {
+            "taxon_id": 117308,
+            "common_name": "Green-spored Parasol",
+            "latin_name": "Chlorophyllum molybdites",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 7,
+            "observations_30d": 11,
+            "previous_30d": 8
+          },
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 6,
+            "observations_30d": 9,
+            "previous_30d": 10
+          },
+          {
+            "taxon_id": 155197,
+            "common_name": "Saffron Milk Cap",
+            "latin_name": "Lactarius deliciosus",
+            "status": "starting",
+            "confidence": "medium",
+            "observations_14d": 5,
+            "observations_30d": 6,
+            "previous_30d": 1
+          },
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "starting",
+            "confidence": "medium",
+            "observations_14d": 3,
+            "observations_30d": 6,
+            "previous_30d": 1
+          },
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 4,
+            "previous_30d": 6
+          }
+        ]
+      },
+      {
+        "slug": "new-zealand",
+        "name": "New Zealand",
+        "hemisphere": "south",
+        "observations_90d": 60,
+        "observations_14d": 7,
+        "species_count_90d": 6,
+        "latest_observed_on": "2026-11-29",
+        "outlook": [
+          {
+            "taxon_id": 48715,
+            "common_name": "Fly Agaric",
+            "latin_name": "Amanita muscaria",
+            "status": "starting",
+            "confidence": "medium",
+            "observations_14d": 3,
+            "observations_30d": 5,
+            "previous_30d": 0
+          },
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "medium",
+            "observations_14d": 2,
+            "observations_30d": 3,
+            "previous_30d": 3
+          },
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 12,
+            "previous_30d": 17
+          }
+        ]
+      },
+      {
+        "slug": "southern-south-america",
+        "name": "Southern South America",
+        "hemisphere": "south",
+        "observations_90d": 49,
+        "observations_14d": 4,
+        "species_count_90d": 6,
+        "latest_observed_on": "2026-11-25",
+        "outlook": [
+          {
+            "taxon_id": 47392,
+            "common_name": "Shaggy Mane",
+            "latin_name": "Coprinus comatus",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 3,
+            "observations_30d": 9,
+            "previous_30d": 18
+          },
+          {
+            "taxon_id": 54134,
+            "common_name": "Turkey Tail",
+            "latin_name": "Trametes versicolor",
+            "status": "likely",
+            "confidence": "high",
+            "observations_14d": 1,
+            "observations_30d": 5,
+            "previous_30d": 5
+          }
+        ]
+      }
+    ]
+  },
+  "problems": []
+}
