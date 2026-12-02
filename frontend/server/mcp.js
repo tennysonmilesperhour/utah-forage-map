@@ -143,7 +143,9 @@ export function createTools({ fetchJson = defaultFetchJson, now = () => new Date
           const query = new URLSearchParams({ region_slug: found.slug })
           const signal = await fetchJson(`${API_BASE}/api/open-data/regional-signal?${query}`)
           live = signal.regions?.find(item => item.slug === found.slug) ?? null
-        } catch { live = null }
+        } catch {
+          // Live data is optional: live stays null and the typical-pattern fallback runs.
+        }
         if (live && live.outlook?.length) {
           const link = row => (speciesByTaxon[row.taxon_id] ? speciesByTaxon[row.taxon_id].url : null)
           return withNotice({
