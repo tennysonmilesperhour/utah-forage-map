@@ -17,6 +17,12 @@ SYNC_INTERVAL = timedelta(days=14)
 ROLLING_WINDOW = timedelta(days=90)
 PAGE_SIZE = 200
 MAX_PAGES_PER_RUN = 18
+# The incremental pass fetches only changed records, but iNaturalist can touch
+# half of the 90-day window at once (34,000 of 69,000 records on 6 December 2026).
+# At 18 pages a day that backlog needs more than a week, and status stays stale
+# until it drains. 40 pages is about 2.5 minutes of work, well inside the
+# function limit, and lets a bulk update finish in two or three daily runs.
+INCREMENTAL_MAX_PAGES = 40
 # Long enough that a live invocation is not started twice, short enough that a
 # killed run can be retried the same day. A recorded error is always retryable.
 IN_FLIGHT_WINDOW = timedelta(minutes=5)
@@ -460,7 +466,7 @@ def run_incremental_import(db, client=None, sleeper=time.sleep, now=None):
         observations, available, complete, cursor = fetch_observations(
             client, sorted(species), cycle["window_start"], cursor=cycle["cursor"],
             updated_since=datetime.fromisoformat(cycle["updated_since"]),
-            descending=True, sleeper=sleeper,
+            descending=True, sleeper=sleeper, max_pages=INCREMENTAL_MAX_PAGES,
         )
         batch = import_observation_batch(db, observations, species, crawled_at=now)
         result = {
