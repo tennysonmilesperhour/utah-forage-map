@@ -8,7 +8,7 @@ from app.database import Base
 from app.models import SourceSync, Species
 from app.freshness import observation_freshness
 from app.plant_catalogue import PLANTS, RECORD_PLANTS
-from crawler.inaturalist import run_incremental_import, fetch_observations, INCREMENTAL_SOURCE
+from crawler.inaturalist import run_incremental_import, fetch_observations, INCREMENTAL_SOURCE, INCREMENTAL_MAX_PAGES, MAX_PAGES_PER_RUN
 
 class IncrementalTests(unittest.TestCase):
     def setUp(self):
@@ -34,6 +34,11 @@ class IncrementalTests(unittest.TestCase):
             self.assertEqual(fetch.call_args.kwargs['updated_since'], original_since)
             self.assertEqual(observation_freshness(self.db, self.now + timedelta(hours=2))['covered_through'], self.now)
             retire.assert_not_called()
+    def test_incremental_run_uses_the_larger_page_budget(self):
+        self.assertGreater(INCREMENTAL_MAX_PAGES, MAX_PAGES_PER_RUN)
+        with patch('crawler.inaturalist.fetch_observations', return_value=([], 1, True, None)) as fetch:
+            run_incremental_import(self.db, client=object(), now=self.now)
+        self.assertEqual(fetch.call_args.kwargs['max_pages'], INCREMENTAL_MAX_PAGES)
     def test_overlap_and_failure_are_visible(self):
         previous = self.now - timedelta(days=1)
         self.db.add(SourceSync(source_name=INCREMENTAL_SOURCE, last_succeeded_at=previous, last_result=json.dumps({'covered_through': previous.isoformat(), 'status':'ok'})))
