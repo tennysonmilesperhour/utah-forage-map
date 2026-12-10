@@ -24,13 +24,13 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
-    "@vercel/functions": "^3.11.4",
+    "@vercel/functions": "^3.12.1",
     "astronomy-engine": "2.1.19",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "date-fns": "^4.4.0",
-    "lucide-react": "^1.80.0",
-    "mapbox-gl": "^3.35.2",
-    "posthog-js": "^1.455.2",
+    "lucide-react": "^1.86.0",
+    "mapbox-gl": "^3.36.0",
+    "posthog-js": "^1.456.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "web-vitals": "^6.2.3"
@@ -40,16 +40,16 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "cheerio": "^1.1.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
-    "globals": "^17.14.0",
+    "globals": "^17.15.0",
     "gray-matter": "^4.0.3",
-    "marked": "^18.3.0",
+    "marked": "^18.4.0",
     "tailwindcss": "^4.2.2",
-    "vite": "^8.0.4"
+    "vite": "^8.4.1"
   },
   "overrides": {
     "zod": "4.6.6"
