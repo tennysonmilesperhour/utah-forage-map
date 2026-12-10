@@ -463,25 +463,47 @@ def run_incremental_import(db, client=None, sleeper=time.sleep, now=None):
         species = {item.inaturalist_taxon_id: item for item in db.query(Species).filter(Species.inaturalist_taxon_id.is_not(None)).all()}
         if not species:
             raise RuntimeError("No iNaturalist taxon IDs are configured")
-        observations, available, complete, cursor = fetch_observations(
-            client, sorted(species), cycle["window_start"], cursor=cycle["cursor"],
-            updated_since=datetime.fromisoformat(cycle["updated_since"]),
-            descending=True, sleeper=sleeper, max_pages=INCREMENTAL_MAX_PAGES,
-        )
-        batch = import_observation_batch(db, observations, species, crawled_at=now)
-        result = {
-            **cycle, **batch, "status": "ok" if complete else "in_progress",
-            "cycle_started_at": cycle["cycle_started_at"].isoformat(),
-            "window_start": cycle["window_start"].isoformat(),
-            "cursor": cursor, "fetched": cycle["fetched"] + len(observations),
-            "available": available, "last_batch_at": now.isoformat(),
-            "complete": complete,
-        }
-        if complete:
-            result["covered_through"] = cycle["cycle_started_at"].isoformat()
-            sync.last_succeeded_at = now
-        sync.last_result = json.dumps(result)
-        db.commit()
+        # Fetch and import in chunks of MAX_PAGES_PER_RUN pages, committing the
+        # cursor after each one. Holding the whole INCREMENTAL_MAX_PAGES budget
+        # in memory at once killed the function (out of memory, 2026-12-10).
+        pages_left = INCREMENTAL_MAX_PAGES
+        cursor = cycle["cursor"]
+        fetched = cycle["fetched"]
+        available = None
+        complete = False
+        batch = {}
+        while pages_left > 0 and not complete:
+            chunk = min(MAX_PAGES_PER_RUN, pages_left)
+            observations, chunk_available, complete, cursor = fetch_observations(
+                client, sorted(species), cycle["window_start"], cursor=cursor,
+                updated_since=datetime.fromisoformat(cycle["updated_since"]),
+                descending=True, sleeper=sleeper, max_pages=chunk,
+            )
+            if available is None:
+                available = chunk_available
+            chunk_batch = import_observation_batch(db, observations, species, crawled_at=now)
+            for key, value in chunk_batch.items():
+                batch[key] = batch.get(key, 0) + value
+            fetched += len(observations)
+            pages_left -= chunk
+            del observations
+            result = {
+                **cycle, **batch, "status": "ok" if complete else "in_progress",
+                "cycle_started_at": cycle["cycle_started_at"].isoformat(),
+                "window_start": cycle["window_start"].isoformat(),
+                "cursor": cursor, "fetched": fetched,
+                "available": available, "last_batch_at": now.isoformat(),
+                "complete": complete,
+            }
+            if complete:
+                result["covered_through"] = cycle["cycle_started_at"].isoformat()
+                sync.last_succeeded_at = now
+            sync.last_result = json.dumps(result)
+            db.commit()
+            # Drop the imported rows from the session so the next chunk starts lean.
+            db.expunge_all()
+            sync = db.get(SourceSync, INCREMENTAL_SOURCE)
+            species = {item.inaturalist_taxon_id: item for item in db.query(Species).filter(Species.inaturalist_taxon_id.is_not(None)).all()}
         print(json.dumps({"event": "inaturalist_incremental", **result}))
         return result
     except Exception as error:

@@ -34,11 +34,38 @@ class IncrementalTests(unittest.TestCase):
             self.assertEqual(fetch.call_args.kwargs['updated_since'], original_since)
             self.assertEqual(observation_freshness(self.db, self.now + timedelta(hours=2))['covered_through'], self.now)
             retire.assert_not_called()
-    def test_incremental_run_uses_the_larger_page_budget(self):
+    def test_incremental_run_imports_the_budget_in_saved_chunks(self):
+        # 2026-12-10: one 40-page fetch held every record in memory and the
+        # function was killed. Each chunk must stay at the proven size and its
+        # cursor must be saved before the next chunk starts.
         self.assertGreater(INCREMENTAL_MAX_PAGES, MAX_PAGES_PER_RUN)
+        cursors = iter([300, 200, 100])
+        with patch('crawler.inaturalist.fetch_observations', side_effect=lambda *a, **k: ([], 9000, False, next(cursors))) as fetch:
+            result = run_incremental_import(self.db, client=object(), now=self.now)
+        pages = [call.kwargs['max_pages'] for call in fetch.call_args_list]
+        self.assertEqual(sum(pages), INCREMENTAL_MAX_PAGES)
+        self.assertTrue(all(size <= MAX_PAGES_PER_RUN for size in pages))
+        self.assertEqual([call.kwargs['cursor'] for call in fetch.call_args_list], [None, 300, 200])
+        self.assertEqual(result['cursor'], 100)
+        self.assertEqual(result['status'], 'in_progress')
+    def test_failed_chunk_keeps_the_earlier_chunks_progress(self):
+        calls = {'n': 0}
+        def fetch(*args, **kwargs):
+            calls['n'] += 1
+            if calls['n'] == 2:
+                raise MemoryError('killed')
+            return ([], 9000, False, 555)
+        with patch('crawler.inaturalist.fetch_observations', side_effect=fetch):
+            with self.assertRaises(MemoryError):
+                run_incremental_import(self.db, client=object(), now=self.now)
+        saved = json.loads(self.db.get(SourceSync, INCREMENTAL_SOURCE).last_result)
+        self.assertEqual(saved['cursor'], 555)
+        self.assertEqual(saved['status'], 'in_progress')
+    def test_incremental_run_stops_when_the_cycle_completes(self):
         with patch('crawler.inaturalist.fetch_observations', return_value=([], 1, True, None)) as fetch:
-            run_incremental_import(self.db, client=object(), now=self.now)
-        self.assertEqual(fetch.call_args.kwargs['max_pages'], INCREMENTAL_MAX_PAGES)
+            result = run_incremental_import(self.db, client=object(), now=self.now)
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(result['status'], 'ok')
     def test_overlap_and_failure_are_visible(self):
         previous = self.now - timedelta(days=1)
         self.db.add(SourceSync(source_name=INCREMENTAL_SOURCE, last_succeeded_at=previous, last_result=json.dumps({'covered_through': previous.isoformat(), 'status':'ok'})))
