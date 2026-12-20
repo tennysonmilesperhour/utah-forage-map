@@ -1,3 +1,4 @@
+import { GuideNeighbors } from './components/GuideNeighbors'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft, ArrowRight, Binoculars, BookOpen, CalendarDays, CheckCircle2,
@@ -353,6 +354,7 @@ function SpeciesPage({ species, summary, user, updatedAt }) {
         </dl>
 
         <EditorialReview collection="fungi" slug={species.slug} />
+        <GuideNeighbors entries={speciesGuides} current={species} label={item => item.common_name} href={item => `/learn/species/${item.slug}`} />
         <SpeciesDistribution collection="fungi" slug={species.slug} name={species.common_name} mapHref={`/map?taxon=${species.taxon_id}`} />
         <PublicDataDate updatedAt={updatedAt} />
         <SeasonalChart taxonId={species.taxon_id} />

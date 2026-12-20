@@ -27,7 +27,7 @@ const FIXED_METADATA = {
     description: 'Learn the non-negotiable rules of wild mushroom identification and what to do immediately after a suspected mushroom poisoning.',
   },
   '/regions': {
-    title: 'Regional Mushroom Season Reports | Recent Finds and Seasonal Charts',
+    title: 'Regional Mushroom Seasons & Recent Finds',
     description: 'Compare recent reviewed mushroom observations and all-time monthly patterns across ten forest and habitat regions worldwide.',
   },
   '/about': {
@@ -39,8 +39,8 @@ const FIXED_METADATA = {
     description: 'Learn how Mushroom Forage Map handles optional Google Analytics, account information, public observations, and private mushroom locations.',
   },
   '/data': {
-    title: 'Open Mushroom Data | Seasonality, Lookalikes and Regional Signals',
-    description: 'Free CC BY 4.0 datasets: mushroom seasonality by species and hemisphere, lookalike pairs with field checks, a guide catalogue and a live regional field signal. JSON, CSV and an MCP server for AI assistants.',
+    title: 'Open Mushroom Data | Seasons & Lookalikes',
+    description: 'Download open mushroom datasets in CSV or JSON. Compare seasons by hemisphere, check lookalikes and explore regional records under CC BY 4.0.',
   },
   '/terms': {
     title: 'Terms of Use | Mushroom Forage Map',
@@ -62,7 +62,7 @@ export function guideMetadataForPath(pathname) {
   const topicMatch = path.match(/^\/learn\/foraging\/([^/]+)$/)
   if (topicMatch && foragingBySlug[topicMatch[1]]) {
     const article = foragingBySlug[topicMatch[1]]
-    return { path, title: `${article.title} | Mushroom Forage Map`, description: article.summary, article, image: DEFAULT_IMAGE }
+    return { path, title: `${article.title}`, description: article.summary, article, image: DEFAULT_IMAGE }
   }
   const speciesMatch = path.match(/^\/learn\/species\/([^/]+)$/)
   if (speciesMatch) {
@@ -70,8 +70,8 @@ export function guideMetadataForPath(pathname) {
     if (species) {
       return {
         path,
-        title: `${species.common_name} Identification Guide | Lookalikes and Recent Finds`,
-        description: `${species.summary} Compare field marks and lookalikes, then see recent reviewed ${species.common_name.toLowerCase()} observations.`,
+        title: `${species.common_name} Identification & Lookalikes`,
+        description: `Compare field marks and lookalikes for ${species.common_name} (${species.latin_name}). Explore habitat, seasonal patterns and recent sightings.`,
         species,
         image: species.image.url,
         imageAlt: species.image.alt,
@@ -84,7 +84,7 @@ export function guideMetadataForPath(pathname) {
     if (region) {
       return {
         path,
-        title: `${region.name} Mushroom Season Report | Recent Field Records`,
+        title: `${region.name} Mushroom Season Report`,
         description: `See recent reviewed mushroom observations, current field signals, and monthly seasonal evidence for ${region.name}.`,
         region, image: DEFAULT_IMAGE,
       }

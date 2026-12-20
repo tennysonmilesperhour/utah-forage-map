@@ -3,13 +3,13 @@ export { SITE_URL } from './siteIdentity'
 import counts from '../data/catalogue-counts.json' with { type: 'json' }
 
 const PAGE_METADATA = {
-  gatheringWays: { path: '/herbs/gathering-ways', title: 'Ways of Gathering | Plant Traditions, Reciprocity & Field Practice', description: 'Explore named plant traditions, lunar gardening, reciprocity and field journaling. Cultural practice is distinguished from identification and evidence of safe use.' },
+  gatheringWays: { path: '/herbs/gathering-ways', title: 'Ways of Gathering | Plant Traditions & Field Practice', description: 'Explore named plant traditions, lunar gardening, reciprocity and field journaling. Learn how cultural practices differ from plant safety evidence.' },
   library: FUNGI_LIBRARY_METADATA,
   supporters: { path: '/supporters', title: 'Optional Support | World Mushroom Foraging', description: 'All fungi and herb guides, maps and field tools stay free. Optional annual support includes small thank-yous, including forty pocket poems.' },
   map: {
     path: '/map',
     title: 'Worldwide Mushroom Forage Map | Recent Reviewed Observations',
-    description: 'Explore privacy-safe, reviewed mushroom observations worldwide. Filter recent finds by species, season, habitat, elevation, and place without creating an account.',
+    description: 'Explore privacy-safe, reviewed mushroom observations worldwide. Filter recent finds by species, season, habitat, elevation, and place.',
   },
   community: {
     path: '/community',
@@ -24,7 +24,7 @@ const PAGE_METADATA = {
   herbMap: {
     path: '/herbs/map',
     title: 'Global Herb Foraging Map | Wild Plant Observations',
-    description: `Explore real, publicly shared wild herb observations worldwide as iNaturalist-style squares. Search by country, plant, date and month, with ${counts.herbs} atlas profiles and growing zones.`,
+    description: `Map wild herb observations by country, plant and month. Explore growing zones and ${counts.herbs} plant profiles in the global atlas.`,
   },
   herbs: {
     path: '/herbs',

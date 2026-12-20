@@ -6,8 +6,8 @@ export const SUPPORT_EMAIL = 'morphiclabsdata@gmail.com'
 export const DEFAULT_IMAGE = `${SITE_URL}/images/fungi/forest-floor-extended.webp`
 export const FUNGI_LIBRARY_METADATA = {
   path: '/',
-  title: 'Fungi Library | Mushroom Identification, Field Marks & Lookalikes',
-  description: `Explore the living fungi library: ${counts.fungi} mushroom profiles with field marks, dangerous lookalikes, licensed photos, cited safety guidance, and recent reviewed observations.`,
+  title: 'Fungi Library | Mushroom Identification & Lookalikes',
+  description: `Explore ${counts.fungi} mushroom profiles with field marks, dangerous lookalikes, photos, safety guidance and reviewed observations.`,
 }
 export const HERB_IMAGE = `${SITE_URL}/images/herbs/forest-immersion.webp`
 
