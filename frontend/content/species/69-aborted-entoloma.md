@@ -11,7 +11,7 @@ season: "Autumn"
 habitat: "Near rotting hardwood and buried wood in eastern North America"
 underside: "Lumpy form has no gills; gilled form has gray gills turning pink"
 spore_print: "Pink"
-warning: "Only the lumpy form is widely eaten. Cut every lump: it must have uniform flesh without internal gills."
+warning: "Aborted Entoloma can be confused with immature Destroying Angel mushrooms, which are deadly. Do not eat a wild specimen unless a qualified local mushroom expert has identified it as safe. Appearance alone cannot establish edibility."
 author: Mushroom Forage Map field desk
 reviewer: Expert review pending
 last_reviewed: 2026-09-27
@@ -39,11 +39,11 @@ lookalikes:
 
 ## Identification
 
-Two forms grow together. The gilled form has a gray cap and gills that turn pink, dropping pink spores. Nearby are white to pinkish, irregular lumps with a marbled interior. These lumps form when the fungus and honey mushrooms interact.
+Two forms grow together. The gilled form has a gray cap and gills that turn pink, dropping pink spores. Nearby are white to pinkish, irregular lumps that may have a marbled interior. Interior appearance is a descriptive feature, not a test for edibility. These lumps form when the fungus and honey mushrooms interact.
 
 ## Uses and ecology
 
-Recent research suggests Entoloma parasitizes honey mushroom fruiting bodies to make the lumps. The lumps are firm and eaten by experienced foragers.
+Recent research suggests Entoloma parasitizes honey mushroom fruiting bodies to make the lumps.
 
 ## Memorable fact
 
