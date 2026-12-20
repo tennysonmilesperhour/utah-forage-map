@@ -11,7 +11,7 @@ season: "Late summer to autumn"
 habitat: "Stumps, roots, and living trees in hardwood and mixed forests"
 underside: "White to cream gills, slightly running down the stem"
 spore_print: "White"
-warning: "Always cook thoroughly; raw or undercooked honey mushrooms cause vomiting. Deadly Galerina grows on the same wood."
+warning: "Deadly Galerina can grow on the same wood as honey mushrooms. Do not eat a wild specimen unless a qualified local mushroom expert has identified it as safe. Cooking does not make a poisonous lookalike safe."
 author: Mushroom Forage Map field desk
 reviewer: Expert review pending
 last_reviewed: 2026-09-27
@@ -49,7 +49,7 @@ Look for dense clusters of honey-yellow to brown caps, often with tiny dark hair
 
 ## Uses and ecology
 
-Armillaria species are serious tree pathogens that spread through bootlace rhizomorphs and can kill weakened trees. Many species look alike, and their edibility reputations differ. Cook well and try small amounts.
+Armillaria species are serious tree pathogens that spread through bootlace rhizomorphs and can kill weakened trees.
 
 ## Memorable fact
 
