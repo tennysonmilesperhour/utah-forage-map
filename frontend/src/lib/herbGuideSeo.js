@@ -6,8 +6,8 @@ export function herbGuideMetadata(pathname) {
   const route = herbAtlasRoute(path)
   let title = 'Global Herb Gathering Atlas | The Verdant Hours'
   let description = `Explore ${herbGuides.length} plant profiles, six regional collections, toxic lookalikes and practical field skills in the herbal gathering reference guide.`
-  if (route.plant) { title = `${route.plant.name} Identification & Foraging Guide`; description = `Identify ${route.plant.name} (${route.plant.latin}) with photos and field marks. Check seasonal notes, lookalikes, cautions and botanical sources.` }
-  else if (route.region) { title = `${route.region.name} Herbal Reference | The Verdant Hours`; description = route.region.description }
+  if (route.plant) { title = `${route.plant.name} Identification & Foraging Guide`; description = `Identify ${route.plant.name} (${route.plant.latin}) with photos and field marks. Check seasons, lookalikes, safety notes and sources.` }
+  else if (route.region) { title = `${route.region.name} Herbal Reference | The Verdant Hours`; description = route.region.description.split(/(?<=\.)\s/)[0] }
   else if (route.type === 'regions') { title = 'Regional Herb Guides | The Verdant Hours'; description = 'Explore six world regions with selected plant references, climate context and local botanical sources.' }
   else if (route.type === 'compare') { title = 'Compare Herb Field Marks & Lookalikes | The Verdant Hours'; description = 'Compare two botanical reference profiles side by side, with safety, habitat, season and preparation notes.' }
   else if (route.type === 'fieldcraft') { title = 'Herb Gathering Field Skills & Safety | The Verdant Hours'; description = 'A field manual for plant identification, regional seasons, responsible gathering, food preparation, storage and poison response.' }

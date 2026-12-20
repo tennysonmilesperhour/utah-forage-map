@@ -71,7 +71,7 @@ export function guideMetadataForPath(pathname) {
       return {
         path,
         title: `${species.common_name} Identification & Lookalikes`,
-        description: `Compare field marks and lookalikes for ${species.common_name} (${species.latin_name}). Explore habitat, seasonal patterns and recent sightings.`,
+        description: `Compare field marks and lookalikes for ${species.common_name} (${species.latin_name}). See habitat, seasons and recent sightings.`,
         species,
         image: species.image.url,
         imageAlt: species.image.alt,
