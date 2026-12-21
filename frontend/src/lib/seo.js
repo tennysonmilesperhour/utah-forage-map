@@ -13,7 +13,7 @@ const PAGE_METADATA = {
   },
   community: {
     path: '/community',
-    title: 'Mushroom Foraging Community | Recent Finds, Events and Groups',
+    title: 'Mushroom Foraging Community | Finds, Events & Groups',
     description: 'See recent reviewed mushroom observations, discover upcoming foraging events and groups, and contribute field knowledge to the worldwide map.',
   },
   guide: {

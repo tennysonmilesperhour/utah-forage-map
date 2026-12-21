@@ -476,6 +476,7 @@ function RegionPage({ region, user }) {
             {data?.recent_observations.slice(0, 6).map(item => <article key={item.id}>{item.photo_url && <FieldPhoto url={item.photo_url} alt="" variant="card" sizes="(max-width: 700px) 100vw, 280px" />}<div><span>{formatDate(item.found_on)}</span><h3>{item.species.common_name}</h3><p>{item.place_name || region.name}</p></div></article>)}
           </div>
         </section>
+        <GuideNeighbors entries={regions} current={region} label={item => item.name} href={item => `/regions/${item.slug}`} />
       </main>
     </GuideLayout>
   )

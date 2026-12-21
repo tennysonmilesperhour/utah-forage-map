@@ -23,7 +23,7 @@ const FIXED_METADATA = {
   '/learn/foraging': { title: 'Mushroom & Wild Herb Foraging Guides | Field Skills', description: 'Practical guides to mushroom identification, seasonal records, wild herb gathering, poisonous lookalikes, land access, and documenting finds.' },
   '/': FUNGI_LIBRARY_METADATA,
   '/learn/safety': {
-    title: 'Wild Mushroom Safety and Poison Response | Mushroom Forage Map',
+    title: 'Wild Mushroom Safety & Poison Response',
     description: 'Learn the non-negotiable rules of wild mushroom identification and what to do immediately after a suspected mushroom poisoning.',
   },
   '/regions': {
