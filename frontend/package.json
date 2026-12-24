@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
-    "@vercel/functions": "^3.12.2",
+    "@vercel/functions": "^4.0.3",
     "astronomy-engine": "2.1.19",
     "axios": "^1.22.0",
     "date-fns": "^4.4.0",
