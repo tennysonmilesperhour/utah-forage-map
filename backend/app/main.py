@@ -1842,8 +1842,10 @@ def import_inaturalist(
     db: Session = Depends(get_db),
 ):
     require_cron(authorization, x_cron_secret)
+    from app.fungi_catalogue import ensure_fungi_catalogue
     from crawler.inaturalist import run_incremental_import
 
+    ensure_fungi_catalogue(db)
     return run_incremental_import(db)
 
 
@@ -1854,8 +1856,10 @@ def reconcile_inaturalist(
     db: Session = Depends(get_db),
 ):
     require_cron(authorization, x_cron_secret)
+    from app.fungi_catalogue import ensure_fungi_catalogue
     from crawler.inaturalist import run_scheduled_import
 
+    ensure_fungi_catalogue(db)
     return run_scheduled_import(db)
 
 

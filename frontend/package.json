@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test:herbs": "node --test tests/herb-guide.test.mjs",
-    "test:map": "node --test tests/visitor-country.test.mjs tests/herb-map.test.mjs tests/local-map-api.test.mjs tests/occurrence.test.mjs tests/map-search.test.mjs",
+    "test:map": "node --test tests/visitor-country.test.mjs tests/herb-map.test.mjs tests/local-map-api.test.mjs tests/occurrence.test.mjs tests/map-search.test.mjs tests/map-navigation.test.mjs",
     "test:motion": "node --test tests/mushroom-motion.test.mjs tests/herb-motion.test.mjs tests/supporter-poems.test.mjs tests/supporter-lifecycle.test.mjs",
     "test:navigation": "node --test tests/navigation.test.mjs",
     "test:seo": "node --test tests/seo.test.mjs",
@@ -20,7 +20,7 @@
     "test:privacy": "node --test tests/private-queries.test.mjs",
     "test:planning": "node --test tests/field-planning.test.mjs",
     "test:agent": "node --test tests/agent-access.test.mjs tests/agent-build.test.mjs tests/lookalikes.test.mjs",
-    "test:guides": "node --test tests/guide-summary-query.test.mjs tests/inaturalist-image.test.mjs"
+    "test:guides": "node --test tests/guide-summary-query.test.mjs tests/inaturalist-image.test.mjs tests/guide-search.test.mjs tests/tip.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",

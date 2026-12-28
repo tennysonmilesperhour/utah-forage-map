@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { BarChart3, ShieldCheck } from 'lucide-react'
 import { useState, useSyncExternalStore } from 'react'
 import {
@@ -10,12 +11,14 @@ import { isPostHogEnabled, setPostHogConsent } from '../lib/posthog'
 const subscribeToHydration = () => () => {}
 
 export default function AnalyticsConsent({ collection = 'fungi' }) {
-  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false)
+  const slot = useSyncExternalStore(subscribeToHydration, () => document.querySelector('[data-privacy-invite]'), () => undefined)
   const [sessionChoice, setSessionChoice] = useState(undefined)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  if (!hydrated || (!isGoogleAnalyticsEnabled && !isPostHogEnabled)) return null
+  if (slot === undefined || (!isGoogleAnalyticsEnabled && !isPostHogEnabled)) return null
 
+  // Keep both choices in the page flow where a fixed panel would cover the guide or checkout.
+  const place = content => slot ? createPortal(content, slot) : content
   const consent = sessionChoice ?? getGoogleAnalyticsConsent()
   const open = settingsOpen || consent === null
   const theme = collection === 'herbs' ? 'herbal-consent' : 'mycelial-theme'
@@ -28,7 +31,7 @@ export default function AnalyticsConsent({ collection = 'fungi' }) {
   }
 
   if (!open) {
-    return (
+    return place(
       <button
         className={`analytics-settings ${theme}`}
         type="button"
@@ -42,16 +45,16 @@ export default function AnalyticsConsent({ collection = 'fungi' }) {
     )
   }
 
-  return (
+  return place(
     <section
       className={`analytics-consent ${theme}`}
-      role="dialog"
+      role={slot ? 'region' : 'dialog'}
       aria-labelledby="analytics-consent-title"
       aria-describedby="analytics-consent-copy"
     >
       <div className="analytics-consent-copy">
         <strong id="analytics-consent-title"><BarChart3 size={14} aria-hidden="true" /> Optional analytics</strong>
-        <p id="analytics-consent-copy">Optional analytics measures use of guides, saves, and visit planning. Notes, coordinates, and account emails are not included in planning events. <a href="/privacy">Details</a></p>
+        <p id="analytics-consent-copy">Help improve guides, maps and support options. These events exclude notes, locations and payment details. <a href="/privacy">Details</a></p>
       </div>
       <div className="analytics-consent-actions">
         <button className="button button-secondary" type="button" onClick={() => choose('denied')}>Not now</button>

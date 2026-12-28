@@ -1,0 +1,114 @@
+.mycelial-theme .learn-hero {
+  height: auto; min-height: clamp(595px, 84svh, 855px);
+  padding-top: 128px;
+}
+.mycelial-theme .learn-hero-content { padding: 0 0 40px; }
+.mycelial-theme .learn-hero-content > p:not(.eyebrow) {
+  max-width: 420px; font-size: 16px; line-height: 1.55; color: #f4eee3;
+}
+.mycelial-theme .learn-hero-overlay {
+  background: linear-gradient(90deg,#0009,transparent 75%),linear-gradient(0deg,#000c,transparent 70%);
+}
+.library-lookup {
+  display: flex; align-items: center; gap: 12px; width: min(100%,510px); margin-top: 23px;
+  border: 1px solid #d6c4a591; background: #130f0cf0; border-radius: 9px;
+  padding: 5px 5px 5px 15px; color: #e3d1b6;
+}
+.library-lookup > svg { flex: none; }
+.library-lookup:focus-within { outline: 2px solid #f5d399; outline-offset: 3px; }
+.library-lookup input[type=search] {
+  width: 100%; min-width: 0; min-height: 42px; padding: 0; outline: none;
+  background: transparent; color: #fff9f0; border: 0; font-size: 16px;
+}
+.library-lookup input::placeholder { color: #cbbfad; }
+.library-lookup button, .field-tools a, .guide-support-note a, .library-shortcuts a {
+  display: inline-flex; justify-content: center; align-items: center; gap: 9px; min-height: 44px;
+  font-weight: 500; text-decoration: none; font-size: 14px;
+}
+.library-lookup button {
+  background: #eddbb9; color: #201b13; padding: 0 18px; cursor: pointer;
+  border-radius: 5px; border: none; flex: none;
+}
+.library-lookup button:hover { background: #fff1d4; }
+.library-shortcuts { display: flex; align-items: center; gap: 25px; margin-top: 9px; flex-wrap: wrap; }
+.library-shortcuts a { color: #fff3dc; }
+.library-shortcuts a:hover, .guide-support-note a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.mycelial-theme .mycelial-hero-foot > span { font-size: 10px; letter-spacing: .05em; }
+.mycelial-theme .mycelial-hero-foot .mycelial-photo-credit { display: inline; }
+.mycelial-theme .species-browser { scroll-margin-top: 88px; outline: none; }
+.mycelial-theme .guide-search-row { margin-bottom: 0; }
+.mycelial-theme .guide-search input { font-size: 16px; min-width: 0; }
+.guide-results-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; color: #cec2af; font-size: 13px; }
+.guide-results-line button, .guide-recover button, .live-signal-loading button {
+  background: none; color: #efcf94; border: none; cursor: pointer; min-height: 44px;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.guide-recover button { margin: 0 10px; }
+#lookalike-title { scroll-margin-top: 132px; }
+.field-tools, .guide-support-note { display: flex; align-items: center; gap: 12px; margin: 24px 0; }
+.field-tools { flex-wrap: wrap; }
+.field-tools a {
+  color: #f7e8c9; border: 1px solid #d8c49559; border-radius: 7px; padding: 8px 15px;
+  background: #30271980;
+}
+.field-tools a:hover { background: #3b3224; }
+.guide-support-note, .card-feedback {
+  border-block: 1px solid #cfad753d; padding: 20px 0; color: #e8ddcc; font-size: 15px; line-height: 1.6;
+}
+.guide-support-note > svg { flex: none; color: #efcb8a; }
+.guide-support-note p { margin: 0; max-width: 65ch; }
+.guide-support-note a, .card-feedback a { color: #f6d295; flex: none; margin-left: auto; }
+.mycelial-theme .species-guide-main nav[aria-label="Browse nearby guide entries"] {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px;
+}
+.mycelial-theme .species-guide-main nav[aria-label="Browse nearby guide entries"] a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 800px) {
+  .mycelial-theme .learn-hero { min-height: clamp(515px,78svh,700px); padding: 112px 20px 16px; }
+  .mycelial-theme .learn-hero > img { object-position: 89% center; }
+  .mycelial-theme .learn-hero-overlay { background: linear-gradient(0deg,#000 0%,#000b 42%,#0002 83%); }
+  .mycelial-theme .learn-hero-content { padding-bottom: 16px; }
+  .mycelial-theme .learn-hero h1 { font-size: clamp(78px,24vw,130px); margin: 10px 0 14px; }
+  .mycelial-theme .learn-hero-content > p:not(.eyebrow) { max-width: 350px; font-size: 15px; }
+  .mycelial-theme .learn-hero .eyebrow { font-size: 9px; letter-spacing: 1.1px; }
+  .library-lookup { gap: 7px; padding-left: 10px; margin-top: 16px; }
+  .library-lookup button { padding: 0 12px; font-size: 13px; }
+  .library-shortcuts { gap: 0 17px; }
+  .library-shortcuts a { gap: 6px; font-size: 13px; }
+  .mycelial-theme .mycelial-hero-foot { padding-top: 12px; }
+  .mycelial-theme .guide-principles { padding: 14px 20px; gap: 4px; }
+  .mycelial-theme .guide-principles > div { min-height: 0; padding: 7px 0; border: 0; }
+  .mycelial-theme .guide-group-filter button { min-height: 43px; }
+  .mycelial-theme .species-browser { padding-top: 24px; }
+  .guide-support-note { display: block; }
+  .guide-support-note a { margin-top: 6px; }
+  .field-tools { gap: 8px; }
+  .field-tools a { flex: 1 0 auto; padding: 8px 10px; font-size: 13px; }
+}
+@media (max-width: 390px) {
+  .library-lookup > svg, .library-shortcuts svg { display: none; }
+  .library-lookup button { gap: 4px; padding: 0 8px; }
+  .library-shortcuts { gap: 12px; }
+}
+.mycelial-theme .guide-matches .guide-species-card:nth-child(n) {
+  grid-column: span 6; min-height: 0; grid-template-columns: minmax(100px,30%) 1fr;
+  grid-template-rows: auto; background: #191612; border: 1px solid var(--mycelial-edge);
+}
+.mycelial-theme .guide-matches .guide-species-card:nth-child(n) .species-card-image { position: relative; z-index: 0; min-height: 118px; }
+.mycelial-theme .guide-matches .guide-species-card::after { display: none; }
+.mycelial-theme .guide-matches .guide-species-card:nth-child(n) .species-card-copy { grid-row: 1; grid-column: 2; padding: 16px; }
+.mycelial-theme .guide-matches .species-card-copy h2 a { font-size: 23px; }
+.mycelial-theme .guide-matches .species-card-link { margin: 5px 0 0; }
+.mycelial-theme .lookalike-card p { font-size: 14px; line-height: 1.6; }
+.mycelial-theme .lookalike-card h3 { font-size: 17px; }
+@media (max-width: 900px) {
+  .mycelial-theme .guide-matches { display: grid; grid-template-columns: minmax(0,1fr); }
+  .mycelial-theme .guide-matches .guide-species-card:nth-child(n) { grid-column: 1; grid-template-columns: 29% minmax(0,1fr); }
+  .mycelial-theme .guide-matches .guide-species-card:nth-child(n) .species-card-copy { padding: 12px; }
+  .mycelial-theme .guide-matches .species-card-copy > p:not(.latin-name) { display: none; }
+  .mycelial-theme .guide-matches .species-card-copy h2 a { font-size: 21px; line-height: 1.2; }
+  .mycelial-theme .guide-matches .species-card-badges { flex-wrap: wrap; }
+  .mycelial-theme .guide-matches .species-card-copy .latin-name { overflow-wrap: anywhere; }
+  .mycelial-theme .species-browser-heading h2 { font-size: 25px; }
+  .mycelial-theme .species-browser-heading { gap: 10px; }
+  .mycelial-theme .guide-search-row { margin-top: 14px; }
+}

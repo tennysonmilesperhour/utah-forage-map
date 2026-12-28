@@ -77,6 +77,7 @@ export default function MapView({
   onSightingClick,
   onBoundsChange,
   flyTarget,
+  restoreCamera = null,
   countryCamera,
   draftLocation,
   onMapClick,
@@ -88,7 +89,9 @@ export default function MapView({
 }) {
   const containerRef = useRef(null)
   // Country detection only sets the first camera. Subsequent navigation belongs to the visitor.
-  const initialCameraRef = useRef({ target: flyTarget, countryCamera })
+  const initialCameraRef = useRef({ target: flyTarget, countryCamera, restoreCamera })
+  const previousTarget = useRef(flyTarget)
+  const previousZoneFit = useRef(restoreCamera ? zoneFitKey : null)
   const mapRef = useRef(null)
   const scaleRef = useRef(null)
   const popupRef = useRef(null)
@@ -154,7 +157,7 @@ export default function MapView({
     try { map = new mapboxgl.Map({
       container: containerRef.current,
       style: 'mapbox://styles/mapbox/dark-v11',
-      ...initialMapCamera({ ...initialCameraRef.current, compact: compactViewport }),
+      ...(initialCameraRef.current.restoreCamera ?? initialMapCamera({ ...initialCameraRef.current, compact: compactViewport })),
       minZoom: 0.3,
       maxBounds: [[-180, -85], [180, 85]],
       renderWorldCopies: false,
@@ -171,8 +174,14 @@ export default function MapView({
     map.addControl(scaleRef.current, 'bottom-right')
     popupRef.current = new mapboxgl.Popup({ closeButton: false, closeOnClick: false, offset: 10, className: `occurrence-popup ${collection}` })
 
-    map.on('error', () => { if (!map.isStyleLoaded()) onMapErrorRef.current?.(true) })
+    function reportBounds(initial) {
+      const camera = { center: map.getCenter().toArray(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() }
+      onBoundsChangeRef.current?.(roundedBounds(map), { initial, camera })
+    }
+    let loaded = false
+    map.on('error', () => { if (!loaded && !map.isStyleLoaded()) onMapErrorRef.current?.(true) })
     map.on('load', () => {
+      loaded = true
       onMapErrorRef.current?.(null)
       // Tint the basemap itself, preserving legibility of labels and the meaning of specimen colors.
       for (const layer of map.getStyle().layers) {
@@ -242,16 +251,15 @@ export default function MapView({
         },
       })
       syncSquares()
-      // Initial camera bounds are useful only after Mapbox has finished applying
-      // its initial target. The parent can then decide whether this visit should
-      // load observations (region links do, the worldwide opening view does not).
-      map.once('idle', () => onBoundsChangeRef.current?.(roundedBounds(map), { initial: true }))
+      // Bounds are ready before the last tile arrives. An active flight reports
+      // its own final bounds at moveend.
+      if (!map.isMoving()) reportBounds(true)
     })
 
     map.on('movestart', () => onBoundsChangeRef.current?.(null, { moving: true }))
     map.on('moveend', () => {
       syncSquares()
-      onBoundsChangeRef.current?.(roundedBounds(map), { initial: false })
+      reportBounds(false)
     })
     const interactiveLayers = () => [POINT_LAYER, SQUARES_LAYER, ZONE_FILL_LAYER].filter(id => map.getLayer(id))
     // Points are hidden behind hotspots when zoomed out, and always visible without them.
@@ -309,6 +317,8 @@ export default function MapView({
 
   useEffect(() => {
     const map = mapRef.current
+    if (previousZoneFit.current === zoneFitKey) return
+    previousZoneFit.current = zoneFitKey
     if (!map || !zoneFitKey || !zoneRef.current) return
     const bounds = geometryBounds(zoneRef.current.geometry)
     // A worldwide zone is better read from the globe than from a stretched fit.
@@ -318,6 +328,10 @@ export default function MapView({
 
   useEffect(() => {
     const map = mapRef.current
+    // The constructor already applied the opening target. Bounds published
+    // by a pan are observations of the camera, never a fresh fit command.
+    if (previousTarget.current === flyTarget) return
+    previousTarget.current = flyTarget
     if (!map || !flyTarget) return
     if (flyTarget.bbox?.length === 4) {
       map.fitBounds([[flyTarget.bbox[0], flyTarget.bbox[1]], [flyTarget.bbox[2], flyTarget.bbox[3]]], {

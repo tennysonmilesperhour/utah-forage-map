@@ -32,12 +32,16 @@ export default function AppHeader({
       <CollectionNavigation collection="fungi" active={activeView} onNavigate={onNavigate} className="primary-nav" />
 
       <div className="header-actions">
-        <SupporterSprout supporter={user?.is_supporter} clearOf=".map-toolbar" />
+        {activeView !== 'supporters' && <SupporterSprout supporter={user?.is_supporter} clearOf=".map-toolbar" />}
         <button className="icon-button mobile-filter-button" type="button" onClick={() => onNavigate('community')} aria-label="Open community field desk" title="Community">
           <Users size={20} aria-hidden="true" />
         </button>
 
-        {!authLoading && !user && (
+        {!authLoading && !user && activeView === 'supporters' && (
+          <button className="button button-ghost" type="button" onClick={onSignIn}>Sign in</button>
+        )}
+
+        {!authLoading && !user && activeView !== 'supporters' && (
           <>
             <button className="button button-ghost sign-in-button" type="button" onClick={onSignIn} aria-label="Sign in" title="Sign in">
               <LogIn size={17} aria-hidden="true" />
@@ -77,7 +81,7 @@ export default function AppHeader({
                     <strong>{user.username}</strong>
                     <span>{user.email}</span>
                   </div>
-                  <a href="/supporters" role="menuitem">{user.is_supporter ? 'Supporter membership · Manage billing' : 'Become a supporter · $10/year'}</a>
+                  <a href="/supporters" role="menuitem">{user.is_supporter ? 'Supporter membership · Manage billing' : 'Support the guide'}</a>
                   <div className="account-stat">
                     <NotebookPen size={17} aria-hidden="true" />
                     <span><strong>{user.total_finds}</strong> logbook {user.total_finds === 1 ? 'find' : 'finds'}</span>

@@ -1,7 +1,9 @@
-"""Hosted annual support. Only server-verified, paid Stripe periods grant a badge."""
+"""Hosted tips and annual support. Only paid subscriptions grant a badge."""
 from datetime import datetime, timezone
 import os
+from typing import Literal
 from urllib.parse import urlparse
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
@@ -19,6 +21,8 @@ EVENT_TYPES = {"checkout.session.completed", "checkout.session.async_payment_suc
                "customer.subscription.deleted", "invoice.paid", "invoice.payment_failed",
                "invoice.marked_uncollectible", "invoice.voided"}
 CHECKOUT_INTEGRATION_IDENTIFIER = "world_foraging_supporter_kmushroo"
+TIP_KIND = "world_foraging_tip"
+TIP_MIN, TIP_MAX = 100, 50_000  # USD cents
 
 
 def enabled():
@@ -174,6 +178,13 @@ class ConfirmCheckout(BaseModel):
     session_id: str = Field(pattern=r"^cs_[a-zA-Z0-9_]+$", max_length=255)
 
 
+class TipCheckout(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount_cents: int = Field(strict=True, ge=TIP_MIN, le=TIP_MAX)
+    attempt_id: UUID
+    collection: Literal["fungi", "herbs"]
+
+
 async def webhook_body(request: Request):
     body = bytearray()
     async for chunk in request.stream():
@@ -191,6 +202,15 @@ def billing_router(current_user, rate_limit):
         require_ready()
         rate_limit(db, action=action, identifier=str(user.id), limit=12, minutes=10)
 
+    def guest_request(request, db, action, limit):
+        same_origin(request)
+        require_ready()
+        address = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        rate_limit(db, action=action, identifier=address or (request.client.host if request.client else "unknown"),
+                   limit=limit, minutes=10)
+        # Persist attempts even on Stripe errors, and release the DB connection.
+        db.commit()
+
     @router.get("/supporters")
     def supporters(response: Response, offset: int = Query(0, ge=0, le=100000), db: Session = Depends(get_db)):
         response.headers["Cache-Control"] = "no-store"
@@ -200,9 +220,54 @@ def billing_router(current_user, rate_limit):
             User.is_active.is_(True), SupporterMembership.public_listing.is_(True),
             SupporterMembership.paid_until > datetime.utcnow(),
             SupporterMembership.status.in_(["active", "past_due", "canceled", "unpaid"]))
-        return {"available": bool(ready()), "total": query.count(), "supporters": [
+        return {"available": ready(), "tip_available": ready(), "total": query.count(), "supporters": [
             {"name": row.user.username, "since": row.supporter_since}
             for row in query.order_by(SupporterMembership.supporter_since, SupporterMembership.user_id).offset(offset).limit(60)]}
+
+    @router.post("/billing/tip")
+    def tip(payload: TipCheckout, request: Request, db: Session = Depends(get_db)):
+        guest_request(request, db, "billing-tip", 12)
+        base = app_url() + "/supporters?tip="
+        suffix = "&collection=herbs" if payload.collection == "herbs" else ""
+        metadata = {"kind": TIP_KIND, "collection": payload.collection, "amount_cents": str(payload.amount_cents)}
+        try:
+            session = stripe_client().v1.checkout.sessions.create({
+                "mode": "payment",
+                "adaptive_pricing": {"enabled": False},
+                "line_items": [{"quantity": 1, "price_data": {
+                    "currency": "usd", "unit_amount": payload.amount_cents,
+                    "product_data": {
+                        "name": "World Mushroom Foraging · One-time support",
+                        "description": "A one-time tip for the free field guides and maps. No membership or renewal.",
+                    },
+                }}],
+                "metadata": metadata,
+                "payment_intent_data": {"metadata": metadata},
+                "success_url": base + "returned&session_id={CHECKOUT_SESSION_ID}" + suffix,
+                "cancel_url": base + "canceled" + suffix,
+            }, {"idempotency_key": f"foraging-tip-{payload.attempt_id}"}).to_dict()
+            return {"url": session["url"]}
+        except stripe.StripeError as exc:
+            raise HTTPException(503, "Stripe checkout is temporarily unavailable. Please try again shortly.") from exc
+
+    @router.post("/billing/tip/confirm")
+    def confirm_tip(payload: ConfirmCheckout, request: Request, db: Session = Depends(get_db)):
+        guest_request(request, db, "billing-tip-confirm", 30)
+        try:
+            session = stripe_client().v1.checkout.sessions.retrieve(payload.session_id).to_dict()
+        except stripe.InvalidRequestError:
+            return {"paid": False}
+        except stripe.StripeError as exc:
+            raise HTTPException(503, "We can’t confirm your tip yet. Please check again shortly.") from exc
+        metadata = session.get("metadata") or {}
+        amount = session.get("amount_total")
+        # No guest identity, receipt details or membership data leave this endpoint.
+        return {"paid": (
+            session.get("id") == payload.session_id and session.get("mode") == "payment"
+            and session.get("status") == "complete" and session.get("payment_status") == "paid"
+            and session.get("currency") == "usd" and isinstance(amount, int) and TIP_MIN <= amount <= TIP_MAX
+            and metadata.get("kind") == TIP_KIND and metadata.get("amount_cents") == str(amount)
+        )}
 
     @router.get("/billing/membership")
     def membership(response: Response, user: User = Depends(current_user), db: Session = Depends(get_db)):
@@ -324,6 +389,9 @@ def billing_router(current_user, rate_limit):
         if event["type"] not in EVENT_TYPES or db.get(BillingEvent, event["id"]):
             return {"received": True}
         obj = event["data"]["object"]
+        if obj.get("mode") == "payment" and (obj.get("metadata") or {}).get("kind") == TIP_KIND:
+            # Tips are complete in Stripe. Never apply them to a membership.
+            return {"received": True}
         member = db.query(SupporterMembership).filter_by(customer_id=object_id(obj.get("customer"))).first() if obj.get("customer") else None
         try:
             if member:
