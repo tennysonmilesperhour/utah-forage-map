@@ -18,8 +18,6 @@ body:has(:is(.drawer-layer, .submit-drawer, .sighting-detail, .map-identify-pane
 .supporter-sprout[data-banner="fading"] .sprout-bubble { animation: sprout-invitation-exit var(--sprout-fade-duration) ease-in both; pointer-events: none; }
 .sprout-bubble::after { content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 12px; }
 .supporter-sprout[data-side="left"] .sprout-bubble::after { right: auto; left: 100%; }
-#root .sprout-invitation { display: flex; flex-direction: column; gap: 5px; padding: 9px 26px 9px 10px; border-radius: 7px; color: #e8e2ce; text-decoration: none; }
-.sprout-invitation strong { color: #e6d0a9; font-size: 11px; font-weight: 500; }
 .sprout-poem { display: grid; gap: 6px; padding: 14px 36px 13px 15px; }
 .sprout-poem > span { color: #b8bea9; font-size: 9px; letter-spacing: .09em; text-transform: uppercase; }
 .sprout-poem > strong { color: #ead3a7; font-family: Georgia, serif; font-size: 14px; font-weight: 400; letter-spacing: .01em; }
@@ -64,3 +62,15 @@ body:has(:is(.drawer-layer, .submit-drawer, .sighting-detail, .map-identify-pane
 #root .collection-header .sprout-trigger > .mushroom-friend { position: absolute; left: 50%; bottom: -1px; width: 64px; height: 72px; transform: translateX(-50%); }
 @media (max-width: 640px) { #root .collection-header .sprout-trigger > .mushroom-friend { width: 54px; height: 62px; } }
 @media (prefers-reduced-transparency: reduce) { .sprout-bubble, .herbal-header .sprout-bubble, .mycelial-theme .sprout-bubble { background: #080808; } }
+
+#root .collection-header .support-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 40px; margin-right: 0; color: #eccea1; font-size: 13px;
+}
+#root .collection-header .support-link:hover { background: #dab7761f; }
+#root .collection-header .support-link:focus-visible { outline: 2px solid #eccea1; }
+#root .collection-header .support-link span { display: none; }
+@media (min-width: 1051px) {
+  #root .guide-site-header.collection-header .support-link { flex-basis: 95px; }
+  #root .guide-site-header.collection-header .support-link span { display: inline; }
+}

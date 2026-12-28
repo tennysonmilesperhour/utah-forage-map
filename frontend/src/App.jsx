@@ -24,6 +24,7 @@ import { viewportForTarget } from './lib/fieldPlanning'
 import { countActiveFilters, DEFAULT_FILTERS } from './lib/filters'
 import { regionBySlug, regions } from './data/regions'
 import { canLoadSightings } from './lib/mapSearch'
+import { observationPhase, openObservationList } from './lib/mapNavigation'
 import { hemisphereFor } from './data/occurrence'
 import { speciesIndexBySlug, speciesIndexByTaxon } from './content/species-index.generated'
 import { applyPageMetadata, pathForView, viewFromPathname } from './lib/seo'
@@ -34,19 +35,29 @@ import './occurrence.css'
 const AccountWorkspace = lazy(() => import('./components/AccountWorkspace'))
 const MapView = lazy(() => import('./components/MapView'))
 const IdentifyPanel = lazy(() => import('./components/IdentifyPanel'))
+const hasMap = Boolean(import.meta.env.VITE_MAPBOX_TOKEN)
+function listForRoute(params) {
+  return openObservationList(params, {
+    hasMap,
+    compact: typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches,
+  })
+}
+
 export default function App({ path = '/map' }) {
   const initialParams = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search)
   const initialTaxonId = Number(initialParams.get('taxon')) || undefined
   const initialRegion = regionBySlug[initialParams.get('region')]
   const initialObservationId = initialParams.get('observation')
-  const initialListOpen = initialParams.get('view') === 'list' || !import.meta.env.VITE_MAPBOX_TOKEN || (!initialParams.has('observation') && !initialParams.has('identify') && initialParams.get('view') !== 'map' && typeof window !== 'undefined' && window.matchMedia('(max-width: 640px)').matches)
+  const initialListOpen = listForRoute(initialParams)
   const [filters, setFilters] = useState(() => ({ ...DEFAULT_FILTERS, taxon_id: initialTaxonId }))
+  const [placeText, setPlaceText] = useState('')
   const [viewport, setViewport] = useState(() => initialRegion ? viewportForTarget({ bbox: initialRegion.bounds }) : null)
   const [selectedRegionSlug, setSelectedRegionSlug] = useState(() => initialRegion?.slug ?? '')
   const [mapAreaSelected, setMapAreaSelected] = useState(() => Boolean(initialRegion))
   const [mapSettled, setMapSettled] = useState(() => Boolean(initialRegion && initialListOpen))
   const viewportTimerRef = useRef(null)
   const [flyTarget, setFlyTarget] = useState(() => initialRegion ? { bbox: initialRegion.bounds } : null)
+  const [lastCamera, setLastCamera] = useState(null)
   const [selected, setSelected] = useState(null)
   const [draftLocation, setDraftLocation] = useState(null)
   const [visitDraft, setVisitDraft] = useState(null)
@@ -87,7 +98,10 @@ export default function App({ path = '/map' }) {
   const savedIds = useMemo(() => new Set((savedLocations.data ?? []).map(item => item.sighting_id)), [savedLocations.data])
   const createAlert = useCreateAlert()
   const sharedRecord = useObservationRecord(initialObservationId)
-  const { data: sightings = [], isLoading, isError: sightingsError, refetch: retrySightings } = useSightings(filters, viewport, canLoadSightings({ areaSelected: mapAreaSelected, mapSettled }))
+  const ready = Boolean(viewport) && canLoadSightings({ areaSelected: mapAreaSelected, mapSettled })
+  const { data: sightings = [], isPending, isError, refetch: retrySightings } = useSightings(filters, viewport, ready)
+  const phase = observationPhase({ areaSelected: mapAreaSelected, ready, pending: isPending, error: isError, count: sightings.length })
+  const showMapStatus = !listOpen && !mapError && !submissionOpen && !selected && !identifyOpen
   const { data: species = [] } = useSpecies()
   const { data: portal = {}, isLoading: portalLoading } = useCommunityPortal(activeView !== 'map')
   const createSighting = useCreateSighting()
@@ -103,7 +117,7 @@ export default function App({ path = '/map' }) {
   const hemisphere = hemisphereFor(viewport ? (viewport.north + viewport.south) / 2 : NaN)
   // A guide's "Show on map" link opens on the species' whole growing zone.
   const arrivalSlug = speciesIndexByTaxon[initialTaxonId]?.slug
-  const zoneFitKey = userZoneFitKey ?? (arrivalSlug && zone && focus?.slug === arrivalSlug ? `arrival:${arrivalSlug}` : null)
+  const zoneFitKey = userZoneFitKey ?? (!flyTarget && arrivalSlug && zone && focus?.slug === arrivalSlug ? `arrival:${arrivalSlug}` : null)
   const mapCentre = viewport ? {
     latitude: (viewport.north + viewport.south) / 2,
     longitude: viewport.west <= viewport.east ? (viewport.west + viewport.east) / 2 : ((viewport.west + viewport.east + 360) / 2 + 180) % 360 - 180,
@@ -128,10 +142,11 @@ export default function App({ path = '/map' }) {
       setObservationHandled(true)
       if (Number.isFinite(match?.latitude) && Number.isFinite(match?.longitude)) {
         setMapAreaSelected(true)
-        setMapSettled(false)
-        setViewport(null)
+        const target = { center: [match.longitude, match.latitude] }
+        setMapSettled(listOpen)
+        setViewport(listOpen ? viewportForTarget(target) : null)
         // A new object each time is what moves the map; MapView compares by identity.
-        setFlyTarget({ center: [match.longitude, match.latitude] })
+        setFlyTarget(target)
       }
     }
   }
@@ -155,6 +170,20 @@ export default function App({ path = '/map' }) {
     } else {
       setAuthMode('login')
     }
+  }
+
+  useEffect(() => {
+    // One draft for both sidebars. The hidden desktop panel must never undo
+    // a locality entered on mobile or bring it back after a reset.
+    const place = placeText.trim() || undefined
+    if (place === filters.place) return undefined
+    const timer = window.setTimeout(() => setFilters(current => ({ ...current, place })), 400)
+    return () => window.clearTimeout(timer)
+  }, [placeText, filters.place])
+
+  function clearFilters() {
+    setPlaceText('')
+    setFilters({ ...DEFAULT_FILTERS })
   }
 
   useEffect(() => {
@@ -204,21 +233,18 @@ export default function App({ path = '/map' }) {
       const params = new URLSearchParams(window.location.search)
       const slug = regionBySlug[params.get('region')]?.slug ?? ''
       const region = regionBySlug[slug]
-      const nextListOpen = params.get('view') === 'list' || (!params.has('view') && initialListOpen)
+      const nextListOpen = listForRoute(params)
       setListOpen(nextListOpen)
+      setSelected(null)
       setSelectedRegionSlug(slug)
       setMapAreaSelected(Boolean(region))
-      setMapSettled(false)
-      setViewport(region && nextListOpen ? null : region ? viewportForTarget({ bbox: region.bounds }) : null)
+      setMapSettled(Boolean(region && nextListOpen))
+      setViewport(region ? viewportForTarget({ bbox: region.bounds }) : null)
       setFlyTarget(region ? { bbox: region.bounds, selectedAt: Date.now() } : null)
-      if (region && nextListOpen) {
-        const bounds = viewportForTarget({ bbox: region.bounds })
-        viewportTimerRef.current = window.setTimeout(() => { setViewport(bounds); setMapSettled(true) }, 350)
-      }
     }
     window.addEventListener('popstate', syncRoute)
     return () => window.removeEventListener('popstate', syncRoute)
-  }, [initialListOpen])
+  }, [])
 
   useEffect(() => () => window.clearTimeout(viewportTimerRef.current), [])
 
@@ -277,6 +303,7 @@ export default function App({ path = '/map' }) {
   }
 
   function goToPlace(target) {
+    window.clearTimeout(viewportTimerRef.current)
     const params = new URLSearchParams(window.location.search)
     params.delete('region')
     const query = params.toString()
@@ -284,13 +311,9 @@ export default function App({ path = '/map' }) {
     setSelectedRegionSlug('')
     setSelected(null)
     setMapAreaSelected(true)
-    setMapSettled(false)
-    setViewport(null)
+    setMapSettled(listOpen)
+    setViewport(listOpen ? viewportForTarget(target) : null)
     setFlyTarget({ ...target, selectedAt: Date.now() })
-    if (listOpen) {
-      const bounds = viewportForTarget(target)
-      viewportTimerRef.current = window.setTimeout(() => { setViewport(bounds); setMapSettled(true) }, 350)
-    }
   }
 
   function selectRegion(slug) {
@@ -298,14 +321,10 @@ export default function App({ path = '/map' }) {
     window.clearTimeout(viewportTimerRef.current)
     setSelectedRegionSlug(region?.slug ?? '')
     setMapAreaSelected(Boolean(region))
-    setMapSettled(false)
-    setViewport(null)
+    setMapSettled(Boolean(region && listOpen))
+    setViewport(region && listOpen ? viewportForTarget({ bbox: region.bounds }) : null)
     setSelected(null)
     setFlyTarget(region ? { bbox: region.bounds, selectedAt: Date.now() } : null)
-    if (region && listOpen) {
-      const bounds = viewportForTarget({ bbox: region.bounds })
-      viewportTimerRef.current = window.setTimeout(() => { setViewport(bounds); setMapSettled(true) }, 350)
-    }
     const params = new URLSearchParams(window.location.search)
     if (region) params.set('region', region.slug)
     else params.delete('region')
@@ -313,7 +332,7 @@ export default function App({ path = '/map' }) {
     window.history.pushState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}`)
   }
 
-  function updateMapBounds(bounds, { initial = false, moving = false } = {}) {
+  function updateMapBounds(bounds, { initial = false, moving = false, camera } = {}) {
     if (moving) {
       window.clearTimeout(viewportTimerRef.current)
       setMapSettled(false)
@@ -327,6 +346,7 @@ export default function App({ path = '/map' }) {
     }
     window.clearTimeout(viewportTimerRef.current)
     viewportTimerRef.current = window.setTimeout(() => {
+      setLastCamera({ camera, target: flyTarget })
       setViewport(bounds)
       setMapSettled(true)
     }, 300)
@@ -334,6 +354,17 @@ export default function App({ path = '/map' }) {
 
   function toggleListView() {
     const next = !listOpen
+    if (next) {
+      // WebGL can fail or be closed mid-flight. A list can use the bounds
+      // directly without waiting for a moveend from an unmounted map.
+      window.clearTimeout(viewportTimerRef.current)
+      const bounds = viewport ?? viewportForTarget(flyTarget)
+      setViewport(bounds)
+      setMapAreaSelected(Boolean(bounds && mapAreaSelected))
+      setMapSettled(Boolean(bounds))
+    } else {
+      setMapError(false)
+    }
     setListOpen(next)
     setSelected(null)
     const params = new URLSearchParams(window.location.search)
@@ -343,6 +374,7 @@ export default function App({ path = '/map' }) {
 
   function viewSightingOnMap(sighting) {
     navigate('map')
+    setListOpen(false)
     setSelected(sighting)
     setFlyTarget({ center: [sighting.longitude, sighting.latitude], selectedAt: Date.now() })
   }
@@ -423,8 +455,11 @@ export default function App({ path = '/map' }) {
         <Sidebar
           filters={filters}
           onChange={setFilters}
+          placeText={placeText}
+          onPlaceChange={setPlaceText}
+          onClear={clearFilters}
           sightingCount={sightings.length}
-          loading={isLoading}
+          phase={phase}
           species={species}
         />
 
@@ -435,7 +470,8 @@ export default function App({ path = '/map' }) {
               sightings={sightings}
               onSightingClick={setSelected}
               onBoundsChange={updateMapBounds}
-              flyTarget={flyTarget ?? (viewport ? { bbox: [viewport.west, viewport.south, viewport.east, viewport.north] } : null)}
+              flyTarget={flyTarget}
+              restoreCamera={lastCamera?.target === flyTarget ? lastCamera.camera : null}
               draftLocation={draftLocation}
               onMapClick={submissionOpen ? setDraftLocation : undefined}
               isPickingLocation={submissionOpen}
@@ -446,9 +482,15 @@ export default function App({ path = '/map' }) {
           </Suspense>}
 
           <details className="map-data-status"><summary>Observation updates</summary><DataFreshness /></details>
-          {mapError && !listOpen && <div className="map-failure" role="alert"><h2>The map could not load</h2><p>Your library and regional guides remain available.</p><button className="button button-secondary" onClick={() => { trackFieldEvent('map_retry', 'fungi'); setMapError(false); setMapAttempt(value => value + 1) }}>Retry map</button><a href="/regions">Browse regions</a><a href="/">Open the library</a></div>}
+          {mapError && !listOpen && <div className="map-failure" role="alert">
+            <h2>The map could not load</h2>
+            <p>You can browse observations by region without loading the map.</p>
+            <button className="button button-primary" type="button" onClick={toggleListView}>Browse observations</button>
+            <button className="button button-secondary" type="button" onClick={() => { trackFieldEvent('map_retry', 'fungi'); setMapError(false); setMapAttempt(value => value + 1) }}>Retry map</button>
+            <a href="/regions">Regional guides</a>
+          </div>}
           <div className="map-toolbar">
-            <PlaceSearch onSelect={goToPlace} />
+            {hasMap && <PlaceSearch onSelect={goToPlace} />}
             <label className="sr-only" htmlFor="map-region-select">Choose a region</label>
             <select id="map-region-select" className="map-filter-button map-region-select" value={selectedRegionSlug} onChange={event => selectRegion(event.target.value)}>
               <option value="">Choose a region</option>
@@ -461,9 +503,9 @@ export default function App({ path = '/map' }) {
             <button className={`map-filter-button map-identify-button ${identifyOpen ? 'active' : ''}`} type="button" aria-expanded={identifyOpen} onClick={() => { setListOpen(false); setIdentifyOpen(open => !open) }}>
               <Sparkles size={17} aria-hidden="true" /> Suggest an ID
             </button>
-            <button className="map-filter-button field-list-toggle" type="button" aria-pressed={listOpen} onClick={toggleListView}><List size={17} /> {listOpen ? 'Show map' : 'Browse list'}</button>
+            {hasMap && <button className="map-filter-button field-list-toggle" type="button" aria-pressed={listOpen} onClick={toggleListView}><List size={17} /> {listOpen ? 'Show map' : 'Browse list'}</button>}
             <button className="map-filter-button field-desk-toggle" type="button" onClick={() => user ? openAccount() : openAuth('register', 'desk')}><Bookmark size={17} /> My field desk</button>
-            <div className="map-results" aria-live="polite">
+            {phase === 'results' && <div className="map-results" aria-live="polite">
               <MapPin size={17} aria-hidden="true" />
               <strong>{sightings.length.toLocaleString()}</strong>
               <span>{sightings.length >= 1000 ? 'shown (limit)' : 'locations'}</span>
@@ -471,7 +513,8 @@ export default function App({ path = '/map' }) {
               <Sprout size={17} aria-hidden="true" />
               <strong>{displayedSpeciesCount}</strong>
               <span>species</span>
-            </div>
+            </div>}
+            {phase === 'loading' && !mapError && !listOpen && <div className="map-results" role="status">Loading observations…</div>}
             <button className="button button-primary map-submit-button" type="button" onClick={openSubmission}>
               <NotebookPen size={17} aria-hidden="true" /> Add a find
             </button>
@@ -483,7 +526,7 @@ export default function App({ path = '/map' }) {
           </div>
 
           <OccurrenceLegend
-            className={`${listOpen ? 'field-hidden ' : ''}map-occurrence-legend ${selected ? 'is-compact' : ''}`}
+            className={`${listOpen || mapError ? 'field-hidden ' : ''}map-occurrence-legend ${selected ? 'is-compact' : ''}`}
             collection="fungi"
             focus={focus}
             hemisphere={hemisphere}
@@ -498,17 +541,17 @@ export default function App({ path = '/map' }) {
             guideHref={focus ? `/learn/species/${focus.slug}` : undefined}
           />
 
-          {!listOpen && sightingsError && <div className="map-empty-state" role="alert"><div><strong>Observations could not be loaded</strong><p>The map is still available. Retry, or browse the library.</p></div><button className="button button-secondary" onClick={() => { trackFieldEvent('map_retry', 'fungi'); retrySightings() }}>Retry records</button><a href="/">Open library</a></div>}
-          {!listOpen && !mapAreaSelected && <div className="map-empty-state map-region-prompt" role="status"><div><strong>Choose a region to begin</strong><p>Search for a place or choose a region above. Records load after the map settles on your selection.</p></div></div>}
-          {!listOpen && !sightingsError && !isLoading && sightings.length === 0 && !submissionOpen && (
+          {showMapStatus && phase === 'error' && <div className="map-empty-state" role="alert"><div><strong>Observations could not be loaded</strong><p>Your filters are still here.</p></div><button className="button button-secondary" onClick={() => { trackFieldEvent('map_retry', 'fungi'); retrySightings() }}>Retry records</button><a href="/">Open library</a></div>}
+          {showMapStatus && phase === 'waiting' && <div className="map-empty-state map-region-prompt" role="status"><div><strong>Explore observations</strong><p>Move the map, search for a place or choose a region.</p></div></div>}
+          {showMapStatus && phase === 'empty' && (
             <div className="map-empty-state" role="status">
               <SearchX size={22} aria-hidden="true" />
               <div>
                 <strong>No observations match here</strong>
-                <p>{activeFilterCount > 0 ? 'Try clearing a lens or zooming out.' : 'Zoom out or search another place.'}</p>
+                <p>{activeFilterCount > 0 ? 'Clear filters or zoom out to widen the search.' : 'Zoom out or search another place.'}</p>
               </div>
               {activeFilterCount > 0 && (
-                <button className="button button-secondary" type="button" onClick={() => { trackFieldEvent('map_empty_recovery', 'fungi'); setFilters({ ...DEFAULT_FILTERS }) }}>Clear filters</button>
+                <button className="button button-secondary" type="button" onClick={() => { trackFieldEvent('map_empty_recovery', 'fungi'); clearFilters() }}>Clear filters</button>
               )}
             </div>
           )}
@@ -519,7 +562,7 @@ export default function App({ path = '/map' }) {
             </Suspense>
           )}
 
-          {!authLoading && !user && guestPromptVisible && !listOpen && !submissionOpen && !selected && !identifyOpen && sightings.length > 0 && (
+          {!authLoading && !user && guestPromptVisible && showMapStatus && phase === 'results' && (
             <GuestPrompt
               onDismiss={dismissGuestPrompt}
               onCreateAccount={() => openAuth('register')}
@@ -527,7 +570,23 @@ export default function App({ path = '/map' }) {
           )}
 
 
-          {listOpen && <ObservationList scope={viewport || flyTarget || countryCamera.data ? 'Selected map area' : 'Worldwide results'} onBroaden={() => setFilters(current => ({ ...current, recent_days: null }))} sightings={sightings} loading={isLoading} error={sightingsError} onRetry={retrySightings} onSelect={item => { setSelected(item); }} onSave={item => saveSelected(false, item)} savedIds={savedIds} saving={saveLocation.isPending} user={user} onAccount={() => user ? openAccount('saved') : openAuth('register', 'desk')} onClear={() => setFilters({ ...DEFAULT_FILTERS })} waitingForArea={!mapAreaSelected} />}
+          {listOpen && <ObservationList
+            scope={regionBySlug[selectedRegionSlug]?.name ?? 'Selected map area'}
+            speciesName={speciesIndexByTaxon[filterTaxonId]?.common_name}
+            onBroaden={filters.recent_days ? () => setFilters(current => ({ ...current, recent_days: null })) : null}
+            sightings={sightings}
+            loading={phase === 'loading'}
+            error={phase === 'error'}
+            onRetry={retrySightings}
+            onSelect={setSelected}
+            onSave={item => saveSelected(false, item)}
+            savedIds={savedIds}
+            saving={saveLocation.isPending}
+            user={user}
+            onAccount={() => user ? openAccount('saved') : openAuth('register', 'desk')}
+            onClear={clearFilters}
+            waitingForArea={phase === 'waiting'}
+          />}
 
           {selected && <ObservationRecord key={selected.id} saved={savedIds.has(selected.id)}
             sighting={selected}
@@ -549,8 +608,11 @@ export default function App({ path = '/map' }) {
           <Sidebar
             filters={filters}
             onChange={setFilters}
+            placeText={placeText}
+            onPlaceChange={setPlaceText}
+            onClear={clearFilters}
             sightingCount={sightings.length}
-            loading={isLoading}
+            phase={phase}
             species={species}
             variant="mobile"
             onClose={() => setFiltersOpen(false)}

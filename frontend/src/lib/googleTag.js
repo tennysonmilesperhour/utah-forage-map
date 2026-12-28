@@ -192,6 +192,10 @@ export function initFieldMeasurement() {
     const link = event.target.closest?.('a[href]')
     if (!link) return
     const url = new URL(link.href, location.origin)
+    if (url.origin === location.origin && url.pathname === '/supporters') {
+      trackFieldEvent('support_open', url.searchParams.get('collection') === 'herbs' ? 'herbs' : 'fungi')
+      return
+    }
     if (url.origin !== location.origin || !['/map', '/herbs/map'].includes(url.pathname)) return
     if (!/^\/learn\/species\/|^\/herbs\/atlas\//.test(location.pathname)) return
     trackFieldEvent('guide_to_map', url.pathname.startsWith('/herbs') ? 'herbs' : 'fungi')

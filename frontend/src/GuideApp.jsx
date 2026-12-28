@@ -1,7 +1,7 @@
 import { GuideNeighbors } from './components/GuideNeighbors'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ArrowLeft, ArrowRight, Binoculars, BookOpen, CalendarDays, CheckCircle2,
+  ArrowLeft, ArrowRight, Download, Heart, Binoculars, BookOpen, CalendarDays, CheckCircle2,
   ExternalLink, Globe2, MapPin, Scale, Search, ShieldAlert, ShieldCheck, Sprout,
   TrendingDown, TrendingUp, Vote,
 } from 'lucide-react'
@@ -20,14 +20,17 @@ import { useRegion, useRegions } from './hooks/useCompanion'
 import { shouldFetchGuideSummaries, useGuideRequests, useGuideSummaries } from './hooks/useGuide'
 import { FUNGI_HOME } from './lib/navigation'
 import { applyGuideMetadata } from './lib/guideSeo'
-import { trackPageView } from './lib/googleTag'
+import { fieldCard, guideIndex, searchGuides } from './lib/guideSearch'
+import { trackFieldEvent, trackPageView } from './lib/googleTag'
 import { foragingBySlug } from './content/foraging.generated'
 import counts from './data/catalogue-counts.json'
 import { openDatasets } from './content/open-data.generated'
 import { ForagingIndex, ForagingArticle, ForagingCards, GuideContents } from './components/ForagingGuides'
 import './mycelial.css'
 import './occurrence.css'
+import './guide-tools.css'
 
+const library = guideIndex(speciesGuides)
 const EDIBLE_GROUP = new Set(['choice', 'edible'])
 const HAZARD_GROUP = new Set(['poisonous', 'deadly'])
 const CAUTION_GROUP = new Set(['caution'])
@@ -70,6 +73,7 @@ function GuideFooter() {
       <div><strong>The Living Fungi Library</strong><span>A Mushroom Forage Map collection. Observation is not identification.</span><MakerCredit /></div>
       <nav aria-label="Guide information">
         <a href="/learn/foraging">Field skills</a>
+        <a href="/supporters">Support the guide</a>
         <a href="/herbs/atlas">Wild plant atlas</a>
         <a href="/learn/safety">Safety</a>
         <a href="/about">Editorial standards</a>
@@ -195,15 +199,40 @@ function GuideRequestPoll() {
 }
 
 function GuideHome({ summaries, updatedAt }) {
-  const [query, setQuery] = useState('')
-  const [group, setGroup] = useState('all')
+  const [filters, setFilters] = useState({ query: '', group: 'all' })
+  const { query, group } = filters
+  const results = useRef(null)
+  const input = useRef(null)
+  const matches = useMemo(() => searchGuides(library, query), [query])
+  useEffect(() => {
+    // Restore only this history entry. No query strings or persistent search log.
+    const saved = window.history.state?.fungiLibrary
+    if (typeof saved?.query === 'string' && ['all', 'edible', 'hazard'].includes(saved.group)) {
+      queueMicrotask(() => setFilters(saved))
+    }
+  }, [])
+  function update(next) {
+    setFilters(next)
+    try { window.history.replaceState({ ...window.history.state, fungiLibrary: next }, '') }
+    catch { /* Private browsing can restrict history updates. */ }
+  }
+  function setQuery(value) { update({ query: value, group }) }
+  function setGroup(value) { update({ query, group: value }) }
+  function showResults(event) {
+    event.preventDefault()
+    results.current?.focus({ preventScroll: true })
+    results.current?.scrollIntoView({ block: 'start' })
+  }
+  useEffect(() => {
+    if (!query.trim() || matches.length) return
+    const timer = setTimeout(() => trackFieldEvent('guide_search_empty', 'fungi'), 1200)
+    return () => clearTimeout(timer)
+  }, [query, matches.length])
   const summaryByTaxon = useMemo(
     () => Object.fromEntries(summaries.map(item => [item.inaturalist_taxon_id, item])),
     [summaries],
   )
-  const visibleSpecies = speciesGuides.filter(species => {
-    const textMatch = `${species.common_name} ${species.latin_name} ${species.habitat}`.toLowerCase().includes(query.trim().toLowerCase())
-    if (!textMatch) return false
+  const visibleSpecies = matches.filter(species => {
     if (group === 'edible') return EDIBLE_GROUP.has(species.edibility)
     if (group === 'hazard') return HAZARD_GROUP.has(species.edibility)
     return true
@@ -218,10 +247,15 @@ function GuideHome({ summaries, updatedAt }) {
           <div className="learn-hero-content">
             <p className="eyebrow">The living fungi library · {speciesGuides.length} species</p>
             <h1>fungi<span>.</span></h1>
-            <p>Field marks, dangerous lookalike checks, cited safety notes, and recent reviewed observations for the map's current species.</p>
-            <div className="hero-actions">
-              <a className="button button-primary" href="#browse-species"><Binoculars size={17} aria-hidden="true" /> Browse the collection</a>
-              <a className="button button-inverse" href="/map?view=list"><MapPin size={17} aria-hidden="true" /> Plan a field visit</a>
+            <p>Compare lookalikes, check the season and see where people have reported a find.</p>
+            <form role="search" className="library-lookup" onSubmit={showResults}>
+              <Search size={19} aria-hidden="true" />
+              <input type="search" maxLength={100} enterKeyHint="search" autoComplete="off" aria-label="Find a mushroom guide" placeholder="Try morels or pine" value={query} onChange={event => setQuery(event.target.value)} />
+              <button type="submit">{query.trim() ? 'Results' : 'Browse'} <ArrowRight size={17} aria-hidden="true" /></button>
+            </form>
+            <div className="library-shortcuts">
+              <a href="/map?view=map"><MapPin size={16} aria-hidden="true" /> View recent finds</a>
+              <a href="/learn/foraging/beginners"><BookOpen size={16} aria-hidden="true" /> Beginner’s guide</a>
             </div>
           </div>
           <div className="mycelial-hero-foot"><span>Photo: <a className="mycelial-photo-credit" href="https://unsplash.com/photos/mushrooms-grow-on-a-dark-weathered-log-dcnWLYD4IFA" target="_blank" rel="noreferrer">Matt Richmond</a> · AI-extended background</span><a href="#browse-species">Explore the library <ArrowRight size={16} aria-hidden="true" /></a></div>
@@ -233,7 +267,7 @@ function GuideHome({ summaries, updatedAt }) {
           <div><Sprout size={19} aria-hidden="true" /><span><strong>Live evidence</strong>Recent reviewed observations</span></div>
         </section>
 
-        <section className="species-browser" id="browse-species">
+        <section className="species-browser" id="browse-species" ref={results} tabIndex={-1} aria-label="Mushroom guide results">
           <div className="species-browser-heading">
             <div><p className="eyebrow">Current catalogue</p><h2>Browse mushroom guides</h2></div>
             <p>These pages teach what to examine. They cannot confirm edibility.</p>
@@ -242,7 +276,7 @@ function GuideHome({ summaries, updatedAt }) {
             <label className="guide-search">
               <Search size={18} aria-hidden="true" />
               <span className="sr-only">Search mushroom guides</span>
-              <input type="search" placeholder="Search name or habitat" value={query} onChange={event => setQuery(event.target.value)} />
+              <input ref={input} type="search" maxLength={100} placeholder="Name, habitat or season" value={query} onChange={event => setQuery(event.target.value)} />
             </label>
             <div className="guide-group-filter" role="group" aria-label="Guide species group">
               <button className={group === 'all' ? 'active' : ''} type="button" aria-pressed={group === 'all'} onClick={() => setGroup('all')}>All</button>
@@ -250,10 +284,22 @@ function GuideHome({ summaries, updatedAt }) {
               <button className={group === 'hazard' ? 'active hazard' : ''} type="button" aria-pressed={group === 'hazard'} onClick={() => setGroup('hazard')}>Toxic</button>
             </div>
           </div>
-          <div className="guide-species-grid">
+          <div className="guide-results-line">
+            <span role="status" aria-atomic="true">{visibleSpecies.length} of {speciesGuides.length} guides</span>
+            {(query || group !== 'all') && <button type="button" onClick={() => { update({ query: '', group: 'all' }); input.current?.focus() }}>Clear search and filters</button>}
+          </div>
+          <div className={`guide-species-grid${query.trim() ? ' guide-matches' : ''}`}>
             {visibleSpecies.map(species => <SpeciesCard key={species.slug} species={species} summary={summaryByTaxon[species.taxon_id]} />)}
           </div>
-          {visibleSpecies.length === 0 && <p className="guide-empty">No guide matches that search.</p>}
+          {visibleSpecies.length === 0 && <div className="guide-empty guide-recover">
+            {matches.length > 0 ? <>
+              <p>{matches.length} {matches.length === 1 ? 'guide matches' : 'guides match'} outside the selected filter.</p>
+              <button onClick={() => setGroup('all')}>Show all matches</button>
+            </> : <>
+              <p>No matching guides. Try a shorter name, a habitat or a season.</p>
+              {['Morels', 'Lion’s mane', 'Chanterelles'].map(name => <button key={name} onClick={() => update({ query: name, group: 'all' })}>{name}</button>)}
+            </>}
+          </div>}
         </section>
 
         <section className="guide-safety-band">
@@ -287,7 +333,7 @@ function LookalikeCards({ lookalikes }) {
   )
 }
 
-function LiveFieldSignal({ species, summary, user }) {
+function LiveFieldSignal({ species, summary, user, activity }) {
   return (
     <aside className="live-field-signal" aria-labelledby="live-signal-title">
       <div className="live-signal-heading"><MapPin size={18} aria-hidden="true" /><div><h2 id="live-signal-title">Live field signal</h2><p>Reviewed observations from the past 90 days</p></div></div>
@@ -307,7 +353,8 @@ function LiveFieldSignal({ species, summary, user }) {
             <div><dt>Last observed</dt><dd>{formatDate(summary.latest_observed_on)}</dd></div>
           </dl>
         </>
-      ) : <p className="live-signal-loading">Loading current field evidence...</p>}
+      ) : activity.isError ? <p className="live-signal-loading">Recent records couldn’t load. <button type="button" onClick={() => activity.refetch()}>Try again</button></p>
+        : <p className="live-signal-loading">{activity.isPending ? 'Loading recent observations…' : 'Recent records aren’t available for this species yet. Check the range map for historical records.'}</p>}
       <a className="button button-primary" href={`/map?taxon=${species.taxon_id}`}><MapPin size={16} aria-hidden="true" /> Show on map</a>
       <FollowButton user={user} kind="species" taxonId={species.taxon_id} label={species.common_name} />
       <p className="live-signal-note">Location pins are approximate where privacy protection applies.</p>
@@ -315,7 +362,8 @@ function LiveFieldSignal({ species, summary, user }) {
   )
 }
 
-function SpeciesPage({ species, summary, user, updatedAt }) {
+function SpeciesPage({ species, summary, user, updatedAt, activity }) {
+  const [downloaded, setDownloaded] = useState(false)
   return (
     <GuideLayout>
       <main className="species-guide-main">
@@ -346,6 +394,15 @@ function SpeciesPage({ species, summary, user, updatedAt }) {
           <ShieldAlert size={22} aria-hidden="true" /><div><strong>{HAZARD_GROUP.has(species.edibility) || CAUTION_GROUP.has(species.edibility) ? 'Toxicity warning' : 'Identification warning'}</strong><p>{species.warning}</p></div>
         </section>
 
+        <nav className="field-tools" aria-label="Field guide shortcuts">
+          <a href="#lookalike-title"><Binoculars size={17} /> Compare lookalikes</a>
+          <a href={`/map?taxon=${species.taxon_id}`}><MapPin size={17} /> View map</a>
+          <a href={'data:text/plain;charset=utf-8,' + encodeURIComponent(fieldCard(species))} download={species.slug + '-field-card.txt'} onClick={() => {
+            setDownloaded(true)
+            trackFieldEvent('field_card_download', 'fungi')
+          }}><Download size={17} /> Save offline card (.txt)</a>
+        </nav>
+        {downloaded && <p className="card-feedback" role="status">Open the text file from Downloads to read it offline.{!user?.is_supporter && <> <a href="/supporters">Help keep field cards free</a></>}</p>}
         <dl className="species-quick-facts">
           <div><dt><CalendarDays size={16} aria-hidden="true" /> Season</dt><dd>{species.season}</dd></div>
           <div><dt><Sprout size={16} aria-hidden="true" /> Habitat</dt><dd>{species.habitat}</dd></div>
@@ -354,7 +411,6 @@ function SpeciesPage({ species, summary, user, updatedAt }) {
         </dl>
 
         <EditorialReview collection="fungi" slug={species.slug} />
-        <GuideNeighbors entries={speciesGuides} current={species} label={item => item.common_name} href={item => `/learn/species/${item.slug}`} />
         <SpeciesDistribution collection="fungi" slug={species.slug} name={species.common_name} mapHref={`/map?taxon=${species.taxon_id}`} />
         <PublicDataDate updatedAt={updatedAt} />
         <SeasonalChart taxonId={species.taxon_id} />
@@ -365,7 +421,7 @@ function SpeciesPage({ species, summary, user, updatedAt }) {
             <LookalikeCards lookalikes={species.lookalikes} />
             <div className="guide-markdown" dangerouslySetInnerHTML={{ __html: species.content_html }} />
           </article>
-          <LiveFieldSignal species={species} summary={summary} user={user} />
+          <LiveFieldSignal species={species} summary={summary} user={user} activity={activity} />
         </div>
 
         <section className="species-safety-footer">
@@ -374,6 +430,12 @@ function SpeciesPage({ species, summary, user, updatedAt }) {
           <a href="/learn/safety">Safety and poison response <ArrowRight size={16} aria-hidden="true" /></a>
         </section>
 
+        {!user?.is_supporter && !downloaded && <aside className="guide-support-note">
+          <Heart size={20} aria-hidden="true" />
+          <p>Did this guide help you rule out a lookalike? A tip helps cover the map and the work of checking sources.</p>
+          <a href="/supporters">Support the guide <ArrowRight size={16} /></a>
+        </aside>}
+        <GuideNeighbors entries={speciesGuides} current={species} label={item => item.common_name} href={item => `/learn/species/${item.slug}`} />
         <a className="back-to-guide" href={FUNGI_HOME}><ArrowLeft size={16} aria-hidden="true" /> Back to the fungi library</a>
       </main>
     </GuideLayout>
@@ -582,11 +644,11 @@ function PrivacyPage() {
         <h1>Your field research should remain yours</h1>
         <p className="trust-lede">The public map works without an account and without analytics. Google Analytics and PostHog load only after you choose Allow analytics.</p>
         <section className="trust-sections">
-          <article><h2>What analytics measures</h2><p>When allowed, we collect aggregate page views and standard interactions such as scrolls, outbound-link clicks, site searches, form interactions, video engagement, and file downloads. We also measure guide-to-map use, map recovery actions and page performance (LCP, INP and CLS). We also measure successful saves, account creation, revisit plans, and completed visits with fixed event names. PostHog receives an anonymous browser identifier, not your account identity; we do not join activity across devices. Planning events exclude notes, coordinates, emails, query strings, and form contents. Session recording and automatic interaction capture are disabled in PostHog. We use this to learn which maps and guides are useful.</p></article>
+          <article><h2>What analytics measures</h2><p>When allowed, we collect aggregate page views and standard interactions such as scrolls, outbound-link clicks, site searches, form interactions, video engagement, and file downloads. We count guide searches with no results, field card downloads, support links, checkout starts, guide-to-map visits, map recovery actions and page performance (LCP, INP and CLS). We also measure successful saves, account creation, revisit plans, and completed visits with fixed event names. PostHog receives an anonymous browser identifier, not your account identity; we do not join activity across devices. Planning events exclude notes, coordinates, emails, query strings, and form contents. Session recording and automatic interaction capture are disabled in PostHog. We use this to learn which maps and guides are useful.</p></article>
           <article><h2>What stays out</h2><p>Advertising storage, advertising user data, and ad personalization remain disabled. Analytics page locations exclude query strings and fragments so account tokens and filter details are not sent as page URLs. Our custom events exclude search text, notes, coordinates and account identifiers. Performance events contain metric values, ratings and a temporary measurement identifier, without DOM elements or interaction text.</p></article>
           <article><h2>Your choice</h2><p>Choose Not now to keep optional analytics unloaded. After making a choice, use the Privacy control at the bottom of any page to change it. Refusing analytics does not limit the map, guide, community pages, or account features.</p></article>
           <article><h2>Google processing</h2><p>When Analytics is enabled, Google processes measurement data under its own terms and safeguards. See <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">how Google uses information from sites that use its services <ExternalLink size={13} aria-hidden="true" /></a>.</p></article>
-          <article><h2>Supporter memberships</h2><p>Stripe processes annual supporter payments and stores payment details. We keep the Stripe customer and subscription identifiers, membership status, and paid-through date to manage renewals and profile benefits. We do not store card numbers. Your profile name appears on the supporter list only if you opt in; you can remove it on the <a href="/supporters">membership page</a>. Deleting your account stops future supporter renewals. Payment records held by Stripe may remain for accounting and payment obligations. For billing or privacy help, contact <a href="mailto:morphiclabsdata@gmail.com">morphiclabsdata@gmail.com</a>.</p></article>
+          <article><h2>Project support</h2><p>Stripe processes one-time tips and annual supporter payments and stores payment details. A tip requires no site account. For memberships, we keep the Stripe customer and subscription identifiers, membership status and paid-through date to manage renewals and profile benefits. We do not store card numbers. Your profile name appears on the supporter list only if you opt in; you can remove it on the <a href="/supporters">membership page</a>. Deleting your account stops future supporter renewals. Payment records held by Stripe may remain for accounting and payment obligations. For billing or privacy help, contact <a href="mailto:morphiclabsdata@gmail.com">morphiclabsdata@gmail.com</a>.</p></article>
           <article><h2>Account and community data</h2><p>Account email is used for account access and field alerts you choose. Public observations follow the location-privacy choice selected by the contributor; approximate coordinates are shifted before publication, and private coordinates remain in the contributor's notebook.</p></article>
           <article><h2>Profiles and gathering collections</h2><p>Your optional chart placements, profile biography, gathering coordinates, notes and harvest amounts are saved to your account. Profiles and charts are private. Collections begin private; you can publish a collection or individual places and separately choose to publish exact coordinates and harvest dates and amounts. Public pages exclude field and harvest notes. Named accounts you invite can read exact locations, notes and history for the scope you grant. You can revoke access, edit or delete records, clear chart placements, or delete your account to remove its journal data. Copies already made by readers cannot be recalled. This feature does not collect birth dates, birth times or birthplaces.</p></article>
           <article><h2>Photo ID suggestions</h2><p>Adding a photo to Suggest an ID is optional. Your browser shrinks the photo and redraws it, which removes camera data such as GPS position, before it is sent. Our server passes it to Anthropic's Claude API to compare with the catalogue and keeps no copy. To limit use, we record only a one-way hash of your network address and the time of each check. Anthropic processes the photo under its <a href="https://www.anthropic.com/legal/commercial-terms" target="_blank" rel="noreferrer">commercial terms <ExternalLink size={13} aria-hidden="true" /></a>.</p></article>
@@ -629,7 +691,7 @@ function TermsPage() {
           <article><h2>No warranty</h2><p>The site is provided as is and as available, without warranties of any kind, including accuracy, completeness, fitness for a particular purpose, or that a page will stay available. Photos, dates, edibility labels, ranges, and guides are educational references. They are not an identification, a medical opinion, or a guarantee that a mushroom or plant is safe to eat or handle. Species vary by place, and lookalikes can be deadly. Confirm any identification with a qualified local expert, and contact a poison center or emergency service after a suspected exposure. Do not eat a wild mushroom based on this website.</p></article>
           <article><h2>Observations and other content you submit</h2><p>If you create an account or submit an observation, note, photo link, or other content, you confirm that you have the right to share it and that it does not include someone else's personal information without permission. You keep ownership of what you submit. You allow this site to store it, to show public submissions, and to moderate or remove material that breaks these terms or the site's review rules. Public coordinates follow the location choice you select; approximate points are shifted before publication, and private notebook entries stay in your account. You can edit or delete your own records. Copies already seen by other people cannot be recalled.</p></article>
           <article><h2>Limitation of liability</h2><p>To the fullest extent the law allows, no one who operates or contributes to this site is liable for illness, injury, death, property damage, lost access, or any other loss that results from using the site, relying on its content, or from a foraging or identification decision. You use field information at your own risk. Some places do not allow limits on liability for death or personal injury; where that is the law, those limits apply only as far as they are allowed.</p></article>
-          <article><h2>Supporter subscriptions</h2><p>Optional supporter membership is billed by Stripe. The price shown on the <a href="/supporters">membership page</a> is the price you agree to before checkout. Membership renews until you cancel. You can cancel anytime from that page; benefits already paid for continue through the end of the paid period. This site keeps the Stripe customer and subscription identifiers, membership status, and paid-through date. It does not store card numbers. Stripe's own terms cover the payment.</p></article>
+          <article><h2>Optional support</h2><p>One-time tips support the project without starting a membership or renewing. Annual membership is billed by Stripe. The price shown on the <a href="/supporters">membership page</a> is the price you agree to before checkout. Membership renews until you cancel. You can cancel anytime from that page; benefits already paid for continue through the end of the paid period. This site keeps the Stripe customer and subscription identifiers, membership status, and paid-through date. It does not store card numbers. Stripe's own terms cover the payment.</p></article>
           <article><h2>Changes to these terms</h2><p>These terms can change as the site changes. The updated page replaces the earlier version when it is published here. Continuing to use the site after that publication means you accept the updated terms.</p></article>
           <article><h2>Contact</h2><p>Questions about these terms can go to <a href="mailto:morphiclabsdata@gmail.com">morphiclabsdata@gmail.com</a>.</p></article>
         </section>
@@ -648,9 +710,10 @@ export default function GuideApp({ path = FUNGI_HOME }) {
   const normalizedPath = path.length > 1 ? path.replace(/\/$/, '') : path
   const speciesRouteMatch = normalizedPath.match(/^\/learn\/species\/([^/]+)$/)
   const hasSpeciesGuide = Boolean(speciesRouteMatch && speciesBySlug[speciesRouteMatch[1]])
-  const { data: summaries = [], dataUpdatedAt: summariesUpdatedAt } = useGuideSummaries({
+  const activity = useGuideSummaries({
     enabled: shouldFetchGuideSummaries(normalizedPath, hasSpeciesGuide),
   })
+  const { data: summaries = [], dataUpdatedAt: summariesUpdatedAt } = activity
   const { data: user = null } = useCurrentUser()
 
   useEffect(() => {
@@ -679,7 +742,7 @@ export default function GuideApp({ path = FUNGI_HOME }) {
   const speciesMatch = normalizedPath.match(/^\/learn\/species\/([^/]+)$/)
   if (speciesMatch) {
     const species = speciesBySlug[speciesMatch[1]]
-    if (species) return <SpeciesPage species={species} updatedAt={summariesUpdatedAt} summary={summaries.find(item => item.inaturalist_taxon_id === species.taxon_id)} user={user} />
+    if (species) return <SpeciesPage species={species} activity={activity} updatedAt={summariesUpdatedAt} summary={summaries.find(item => item.inaturalist_taxon_id === species.taxon_id)} user={user} />
   }
   return <NotFoundPage />
 }

@@ -5,7 +5,7 @@ import counts from '../data/catalogue-counts.json' with { type: 'json' }
 const PAGE_METADATA = {
   gatheringWays: { path: '/herbs/gathering-ways', title: 'Ways of Gathering | Plant Traditions & Field Practice', description: 'Explore named plant traditions, lunar gardening, reciprocity and field journaling. Learn how cultural practices differ from plant safety evidence.' },
   library: FUNGI_LIBRARY_METADATA,
-  supporters: { path: '/supporters', title: 'Optional Support | World Mushroom Foraging', description: 'All fungi and herb guides, maps and field tools stay free. Optional annual support includes small thank-yous, including forty pocket poems.' },
+  supporters: { path: '/supporters', title: 'Optional Support | World Mushroom Foraging', description: 'All fungi and herb guides, maps and field tools stay free. Give once without an account or join for $10 a year to support the field guide.' },
   map: {
     path: '/map',
     title: 'Worldwide Mushroom Forage Map | Recent Reviewed Observations',

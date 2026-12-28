@@ -86,10 +86,33 @@
 /* Suggest an ID borrows the Filters button style, but stays visible once the sidebar replaces Filters.
    The toolbar wraps short of the map controls rather than running under them, and lets map drags through its gaps. */
 .mycelial-theme .map-toolbar .map-identify-button { display: flex; white-space: nowrap; }
-.mycelial-theme .map-toolbar .map-region-select { min-height: 44px; max-width: 220px; padding: 0 12px; color: var(--ink); font: inherit; }
+.mycelial-theme .map-toolbar .map-region-select { display: block; min-height: 44px; max-width: 220px; padding: 0 12px; color: var(--ink); font: inherit; }
 .mycelial-theme .map-toolbar .map-region-select option { color: #f1eae1; background: #181419; }
 .mycelial-theme .map-toolbar { pointer-events: none; }
 .mycelial-theme .map-toolbar > * { pointer-events: auto; }
+.mycelial-theme .map-toolbar:focus-within, .mycelial-theme .map-toolbar:has(.place-results) { z-index: 14; }
+.mycelial-theme .map-toolbar .place-search { z-index: 1; }
+.mycelial-theme .map-region-prompt { pointer-events: none; }
+.mycelial-theme .field-list-heading a { color: #f3cca0; text-decoration: underline; text-underline-offset: 3px; }
+.mycelial-theme .map-failure { top: calc(var(--map-toolbar-bottom, 112px) + 12px); max-height: calc(100% - var(--map-toolbar-bottom, 112px) - 24px); overflow: auto; z-index: 9; }
+.mycelial-theme .map-failure .button { margin: 12px 8px 0 0; }
+.mycelial-theme .filter-drawer-layer { z-index: 75; padding-bottom: env(safe-area-inset-bottom); }
+.mycelial-theme .filter-panel-mobile .filter-footer { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+@media (max-width: 700px) {
+  .mycelial-theme .map-stage .guest-prompt,
+  .mycelial-theme .map-stage:not(.is-list) .field-desk-toggle { display: none; }
+  .mycelial-theme .map-toolbar { gap: 6px; }
+  .mycelial-theme .map-toolbar .map-region-select { flex: 1 1 145px; min-width: 0; font-size: 14px; padding: 0 6px; }
+  .mycelial-theme .map-toolbar .map-filter-button:not(select), .mycelial-theme .map-toolbar .map-submit-button { flex: 1 0 auto; justify-content: center; padding: 8px 6px; gap: 4px; font-size: 12px; }
+  .mycelial-theme .map-toolbar .map-results { order: 3; min-height: 30px; padding: 4px 10px; }
+  .mycelial-theme .map-toolbar .place-search input, .mycelial-theme .field-list-controls input[type="search"], .mycelial-theme .filter-panel-mobile input[type="search"] { font-size: 16px; }
+  .mycelial-theme .map-toolbar .place-results { max-height: min(48dvh, 320px); overflow: auto; }
+  .mycelial-theme .map-failure { left: 10px; right: 10px; padding: 14px; }
+  .mycelial-theme .map-empty-state { top: calc(var(--map-toolbar-bottom, 112px) + 8px); transform: translateX(-50%); max-height: calc(100% - var(--map-toolbar-bottom, 112px) - 16px); overflow: auto; }
+}
+@media (max-width: 425px) {
+  .mycelial-theme .map-stage:not(.is-list) .map-toolbar :is(.map-submit-button, .map-identify-button, .field-list-toggle) svg { display: none; }
+}
 @media (min-width: 601px) { .mycelial-theme .map-toolbar { right: 62px; flex-wrap: wrap; } }
 @media (min-width: 821px) { .mycelial-theme .place-search { width: clamp(300px, 100vw - 920px, 410px); } }
 /* The email verification prompt rides in the toolbar, so it wraps with the controls instead of floating over them. */

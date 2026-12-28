@@ -51,7 +51,7 @@ export default function AnalyticsConsent({ collection = 'fungi' }) {
     >
       <div className="analytics-consent-copy">
         <strong id="analytics-consent-title"><BarChart3 size={14} aria-hidden="true" /> Optional analytics</strong>
-        <p id="analytics-consent-copy">Optional analytics measures use of guides, saves, and visit planning. Notes, coordinates, and account emails are not included in planning events. <a href="/privacy">Details</a></p>
+        <p id="analytics-consent-copy">Help improve guides, maps and support options. These events exclude notes, locations and payment details. <a href="/privacy">Details</a></p>
       </div>
       <div className="analytics-consent-actions">
         <button className="button button-secondary" type="button" onClick={() => choose('denied')}>Not now</button>

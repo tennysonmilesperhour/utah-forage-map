@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { ArrowUpRight, Check, Crown, Gift, Heart, Share2, Users } from 'lucide-react'
+import OneTimeSupport from './components/OneTimeSupport'
+import { supportMode } from './lib/tip'
+import { trackFieldEvent, trackPageView } from './lib/googleTag'
+import counts from './data/catalogue-counts.json'
 import AppHeader from './components/AppHeader'
 import MakerCredit from './components/MakerCredit'
 import HerbalHeader from './components/HerbalHeader'
@@ -10,7 +14,6 @@ import BotanicalSpecimen from './components/BotanicalSpecimen'
 import { getApiError, useCurrentUser, useLogout } from './hooks/useAuth'
 import { herbHref } from './lib/navigation'
 import { applyPageMetadata, pathForView } from './lib/seo'
-import { useSupporterMotion } from './lib/supporterMotion'
 import './mycelial.css'
 import './herbal.css'
 import './herbal-forest.css'
@@ -45,7 +48,9 @@ export default function SupportersApp() {
   const userId = user?.id
   const logout = useLogout()
   const cache = useQueryClient()
-  const motion = useSupporterMotion()
+  const [selectedMode, setSelectedMode] = useState(null)
+  const collection = herbs ? 'herbs' : 'fungi'
+  const tipReturn = params.get('tip') === 'returned'
   const publicList = useQuery({ queryKey: ['supporters', offset], queryFn: () => publicSupporters(offset) })
   const membership = useQuery({ queryKey: ['membership', user?.id], meta: { private: true }, enabled: Boolean(user), queryFn: async ({ signal }) => {
     try { return (await axios.get('/api/billing/membership', { signal })).data }
@@ -54,20 +59,27 @@ export default function SupportersApp() {
   const confirmation = useQuery({
     queryKey: ['supporter-confirmation', user?.id, params.get('session_id'), params.get('billing')],
     meta: { private: true },
-    enabled: Boolean(user && ((params.get('checkout') === 'success' && params.get('session_id')) || params.get('billing') === 'returned')),
+    enabled: Boolean(!tipReturn && user && ((params.get('checkout') === 'success' && params.get('session_id')) || params.get('billing') === 'returned')),
     retry: 1,
     queryFn: async ({ signal }) => (await axios.post(params.has('session_id') ? '/api/billing/confirm' : '/api/billing/refresh', params.has('session_id') ? { session_id: params.get('session_id') } : undefined, { signal })).data,
   })
   const status = membership.data
+  const mode = supportMode(params, status, selectedMode)
+  const tipAvailable = publicList.data?.tip_available === true
+  const once = tipReturn || (tipAvailable && mode === 'once')
   const publicListing = listingChoice && listingChoice.userId === userId ? listingChoice.value : status?.public_listing ?? false
-  const checkout = useMutation({ mutationFn: async () => goToStripe((await axios.post('/api/billing/checkout', { public_listing: publicListing })).data.url), onError: error => { if (error.response?.status === 409) { cache.invalidateQueries({ queryKey: ['membership', userId] }); cache.invalidateQueries({ queryKey: ['current-user'] }) } } })
+  const checkout = useMutation({ mutationFn: async () => {
+    const { data } = await axios.post('/api/billing/checkout', { public_listing: publicListing })
+    trackFieldEvent('support_annual_checkout', collection)
+    goToStripe(data.url)
+  }, onError: error => { if (error.response?.status === 409) { cache.invalidateQueries({ queryKey: ['membership', userId] }); cache.invalidateQueries({ queryKey: ['current-user'] }) } } })
   const portal = useMutation({ mutationFn: async () => goToStripe((await axios.post('/api/billing/portal')).data.url) })
   const preference = useMutation({
     mutationFn: async value => (await axios.patch('/api/billing/membership', { public_listing: value })).data,
     onError: () => setListingChoice(null),
     onSuccess: data => { if (cache.getQueryData(['current-user'])?.id !== user.id) return; cache.setQueryData(['membership', user.id], data); cache.invalidateQueries({ queryKey: ['supporters'] }) },
   })
-  useEffect(() => { applyPageMetadata('supporters') }, [])
+  useEffect(() => { applyPageMetadata('supporters'); trackPageView('/supporters') }, [])
   useEffect(() => {
     if (!confirmation.data || !userId) return
     cache.setQueryData(['membership', userId], confirmation.data)
@@ -92,14 +104,30 @@ export default function SupportersApp() {
       : <AppHeader user={user} authLoading={currentUser.isLoading} activeView="supporters" onCreateAccount={() => setAuthMode('register')} onSignIn={() => setAuthMode('login')} onSubmitFind={() => window.location.assign('/map?submit=1')} onNavigate={view => window.location.assign(pathForView(view))} onOpenAccount={() => window.location.assign('/account')} onLogout={() => logout.mutate()} />}
     <main className="supporters-main">
       <section className="supporters-intro" aria-labelledby="supporter-title">
-        <div className="supporters-story"><p className="supporter-eyebrow">Optional support</p><h1 id="supporter-title">Field tools stay<br /><em>free for everyone.</em></h1><p className="supporter-lede">Support is appreciated, never necessary or expected. Supporters receive a few small thank-yous while every guide, map, and field tool stays open.</p><div className="supporter-friend-scene"><BotanicalSpecimen collection={herbs ? 'herbs' : 'fungi'} /><span>we grow better together</span></div></div>
+        <div className="supporters-story">
+          <p className="supporter-eyebrow">World Mushroom Foraging</p>
+          <h1 id="supporter-title">Keep the field guide free</h1>
+          <p className="supporter-lede">A tip helps pay for map hosting and the time it takes to check sources, update lookalike notes and add species.</p>
+          <div className="supporter-friend-scene">
+            <BotanicalSpecimen collection={collection} />
+            <p><a href="/#browse-species">{counts.fungi} mushroom guides</a><br /><a href="/herbs/atlas">{counts.herbs} plant profiles</a><br /><a href="/map">Free observation map</a></p>
+          </div>
+        </div>
         <div className="supporter-card">
-          <p className="supporter-eyebrow"><Heart size={14} /> {status?.active ? 'Thank you for helping us grow' : 'The supporter circle'}</p>
-          {status?.active ? <div className="supporter-welcome"><strong>You’re part of the circle.</strong><span>Your contribution helps keep this field guide open to every curious forager.</span></div> : <><div className="supporter-price"><strong>$10</strong><span>USD / year</span></div><p className="supporter-price-note">Optional support. All field tools remain free.</p></>}
+          {tipAvailable && !tipReturn && <div role="group" className="support-switch" aria-label="How often to give">
+            <button type="button" aria-pressed={once} disabled={busy} onClick={() => setSelectedMode('once')}>One time</button>
+            <button type="button" aria-pressed={!once} disabled={busy} onClick={() => setSelectedMode('annual')}>{status?.can_manage ? 'Membership' : '$10 yearly'}</button>
+          </div>}
+          {!tipReturn && publicList.isLoading && <p role="status">Loading support options…</p>}
+          {!tipReturn && publicList.isError && <p className="supporter-notice" role="alert">Support options couldn’t load. <button type="button" onClick={() => publicList.refetch()}>Try again</button></p>}
+          {once ? <OneTimeSupport params={params} available={tipAvailable} goToStripe={goToStripe} collection={collection} />
+            : (!publicList.isLoading && (!publicList.isError || status?.can_manage)) && <>
+          <p className="supporter-eyebrow"><Heart size={14} /> {status?.active ? 'Thank you for helping us grow' : 'Annual membership'}</p>
+          {status?.active ? <div className="supporter-welcome"><strong>You’re part of the circle.</strong><span>Your contribution helps keep this field guide open to every curious forager.</span></div> : <><div className="supporter-price"><strong>$10</strong><span>USD / year</span></div><p className="supporter-price-note">Renews annually until you cancel. All guides and maps stay free.</p></>}
           <ul className="supporter-perks">
-            <li><Crown /><div><strong>A little gold, just for you</strong><span>A gilded outline around your profile in fungi and herbs.</span></div></li>
-            <li><Users /><div><strong>A place in the circle</strong><span>Your profile name on our supporter list, if you’d like.</span></div></li>
-            <li><Gift /><div><strong>Forty pocket poems</strong><span>The little growing mushroom shares poems about fungi and herbs instead of asking for support.</span></div></li>
+            <li><Crown /><div><strong>Gold profile border</strong><span>A gilded outline around your profile in fungi and herbs.</span></div></li>
+            <li><Users /><div><strong>Optional public credit</strong><span>Your profile name on our supporter list, if you’d like.</span></div></li>
+            <li><Gift /><div><strong>Forty pocket poems</strong><span>Open the mushroom in the header to read a poem in the field.</span></div></li>
           </ul>
           {user && <div className={`supporter-profile-preview${status?.active ? ' supporter-gilded' : ''}`}><span className={`supporter-avatar${status?.active ? ' supporter-gilded' : ''}`} aria-hidden="true">{user.username.slice(0, 1).toUpperCase()}</span><div><strong>{user.username}</strong><small>{status?.active ? 'Project supporter' : 'Your profile'}</small></div>{status?.active && <Check size={18} />}</div>}
           {currentUser.isError && <p className="supporter-notice" role="alert">Your account could not be loaded. <button onClick={() => currentUser.refetch()}>Try again</button></p>}
@@ -111,22 +139,23 @@ export default function SupportersApp() {
           {status?.active && <div className="supporter-impact" aria-label="Your supporter benefits"><div><strong>40</strong><span>pocket poems unlocked</span></div><div><strong>1 year</strong><span>of supporter perks</span></div></div>}
           {user && status?.active && !membership.isError && <label className="supporter-listing-choice"><input type="checkbox" checked={publicListing} disabled={preference.isPending} onChange={event => { setListingChoice({ userId, value: event.target.checked }); preference.mutate(event.target.checked) }} /><span>Show <strong>{user.username}</strong> on the public supporter list.<small>Optional. You can change this here anytime.</small></span></label>}
           {error && <p className="supporter-notice" role="alert">{getApiError(error, 'We couldn’t open billing. Please try again.')}</p>}
-          {publicList.data?.available === false && !status?.active ? <p className="supporter-notice">The supporter circle is getting ready. Checkout will open soon.</p>
+          {publicList.data?.available === false && !status?.active ? <p className="supporter-notice">Annual membership is getting ready. Checkout will open soon.</p>
             : status?.can_manage && (status.active || ['active', 'trialing', 'past_due', 'unpaid', 'incomplete', 'paused'].includes(status.status)) ? <button className="supporter-cta" disabled={busy} onClick={() => portal.mutate()}>{busy ? 'Opening Stripe…' : 'Manage membership'}<ArrowUpRight size={18} /></button>
-              : <button className="supporter-cta" disabled={busy || currentUser.isLoading || currentUser.isError || (Boolean(user) && (membership.isLoading || membership.isError)) || !publicList.data?.available} onClick={() => user ? checkout.mutate() : setAuthMode('register')}>{busy ? 'Opening Stripe…' : 'Optional support · $10/year'}<ArrowUpRight size={18} /></button>}
+              : <button className="supporter-cta" disabled={busy || confirmation.isFetching || currentUser.isLoading || currentUser.isError || (Boolean(user) && (membership.isLoading || membership.isError)) || !publicList.data?.available} onClick={() => user ? checkout.mutate() : setAuthMode('register')}>{busy ? 'Opening Stripe…' : user ? 'Join for $10 a year' : 'Create account to join'}<ArrowUpRight size={18} /></button>}
           {status?.can_manage && !status.active && status.status === 'canceled' && <button className="supporter-secondary" onClick={() => portal.mutate()} disabled={busy}>View past payments</button>}
           {status?.active && <><button className="supporter-share" type="button" onClick={shareSupport}><Share2 size={15} /> Share the free field guide</button>{shareState && <p className="supporter-share-state" role="status">{shareState}</p>}</>}
           {!user && !currentUser.isLoading && <p className="supporter-signin">Already have a profile? <button onClick={() => setAuthMode('login')}>Sign in</button></p>}
-          <p className="supporter-terms">$10 USD, billed yearly and renewed automatically until canceled. Cancel anytime in Manage membership; your perks stay through your paid year. Secure checkout and receipts by Stripe.</p>
-          <p className="supporter-smallprint">Surprises are occasional, with no fixed schedule. Membership supports the project; it isn’t a charitable donation.</p>
+          <p className="supporter-terms">$10 USD, billed yearly and renewed automatically until canceled. Cancel anytime in Manage membership. Your perks last through your paid year.</p>
+          </>}
+          {!tipReturn && <p className="supporter-smallprint">Project support is voluntary and isn’t a charitable donation.</p>}
         </div>
       </section>
-      <section className="supporter-wall" aria-labelledby="supporter-wall-title"><div className="supporter-wall-heading"><div><p className="supporter-eyebrow">Growing together</p><h2 id="supporter-wall-title">The people behind the possibility.</h2></div><span><Heart size={15} /> With our thanks</span></div><p>To everyone helping the fungi and herb collections take root: we’re glad you’re here.</p>
+      {publicList.data?.total > 0 && <section className="supporter-wall" aria-labelledby="supporter-wall-title"><div className="supporter-wall-heading"><div><p className="supporter-eyebrow">Growing together</p><h2 id="supporter-wall-title">Thank you to our members</h2></div><span><Heart size={15} /> With our thanks</span></div><p>Only members who choose public credit appear here.</p>
         {publicList.isLoading ? <p role="status" className="supporter-wall-empty">Loading the supporter circle…</p> : publicList.isError ? <p className="supporter-wall-empty">The supporter list is taking a moment. <button onClick={() => publicList.refetch()}>Try again</button></p>
           : publicList.data?.supporters.length ? <ul className="supporter-names">{publicList.data.supporters.map(person => <li key={person.name}><span className="supporter-avatar supporter-gilded" aria-hidden="true">{person.name.slice(0, 1).toUpperCase()}</span><div><strong>{person.name}</strong><small>Supporter since {dateLabel(person.since)}</small></div></li>)}</ul> : <div className="supporter-wall-empty"><BotanicalSpecimen collection={herbs ? 'herbs' : 'fungi'} /><p>A new circle, with room to grow.<br /><span>Supporters who choose to be listed will appear here.</span></p></div>}
         {publicList.data?.total > 60 && <div className="supporter-pagination"><button disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 60))}>Previous</button><span>{offset + 1}–{Math.min(offset + 60, publicList.data.total)} of {publicList.data.total}</span><button disabled={offset + 60 >= publicList.data.total} onClick={() => setOffset(offset + 60)}>Next</button></div>}
-      </section>
-      <footer className="supporter-footer"><div><span>Made for curious people and a living world.</span><MakerCredit /><button className="supporter-motion-toggle" onClick={motion.toggle} aria-pressed={motion.paused}>{`${motion.paused ? 'Play' : 'Pause'} ${herbs ? 'herb' : 'mushroom'} animation`}</button></div><nav aria-label="Supporter information"><a href="/privacy">Privacy</a><a href="mailto:morphiclabsdata@gmail.com">Membership help</a><a href={herbs ? '/herbs' : '/'}>Back to the collection <ArrowUpRight size={14} /></a></nav></footer>
+      </section>}
+      <footer className="supporter-footer"><div><MakerCredit /></div><nav aria-label="Supporter information"><a href="/privacy">Privacy</a><a href="mailto:morphiclabsdata@gmail.com">Payment help</a><a href={herbs ? '/herbs' : '/'}>Back to the collection <ArrowUpRight size={14} /></a></nav></footer>
     </main>
     {authMode && <AuthDialog mode={authMode} context={herbs ? 'herbs' : 'fungi'} onClose={() => setAuthMode(null)} onAuthenticated={() => setAuthMode(null)} />}
   </div>

@@ -92,3 +92,48 @@
 @media (max-width: 1050px) { .supporters-main { padding-bottom: calc(108px + env(safe-area-inset-bottom)); } }
 @media (max-width: 800px) { .supporters-main { padding-top: 45px; } .supporters-intro { grid-template-columns: 1fr; gap: 36px; max-width: 520px; margin: auto; } .supporters-story h1 { font-size: 64px; } .supporter-friend-scene { margin-top: 20px; } .supporter-friend-scene > .mushroom-friend { width: 98px; height: 112px; flex-basis: 98px; } .supporter-wall { margin-top: 48px; padding-top: 40px; } .supporter-wall-heading { align-items: flex-start; flex-direction: column; gap: 15px; } .supporter-names { grid-template-columns: repeat(2, minmax(0, 1fr)); } .supporter-footer { flex-direction: column; } }
 @media (max-width: 480px) { .supporters-main { padding-left: 22px; padding-right: 22px; } .supporters-story h1 { font-size: 56px; } .supporter-card { padding: 23px; } .supporter-eyebrow { font-size: 8px; letter-spacing: 1.5px; } .supporter-wall h2 { font-size: 30px; } .supporter-names { grid-template-columns: 1fr; } .supporter-footer nav { gap: 18px; } }
+
+/* Give once and annual membership are independent choices. */
+.supporters-main { padding-top: clamp(36px,8vh,96px); }
+.supporters-story h1 { font: 300 clamp(46px,5.2vw,74px)/1.04 "Avenir Next",system-ui,sans-serif; letter-spacing: -.045em; max-width: 12ch; }
+.supporters-story .supporter-eyebrow { font-size: 11px; }
+.supporter-friend-scene p { margin: 0; color: #e4d3b4; font-size: 15px; line-height: 2; }
+.supporter-friend-scene a:hover { text-decoration: underline; }
+.supporter-friend-scene > .mushroom-friend { width: 108px; height: 122px; flex-basis: 108px; }
+.supporter-card { min-width: 0; }
+.support-switch, .tip-choices { display: grid; grid-template-columns: repeat(2,1fr); gap: 5px; }
+.support-switch { border-radius: 8px; background: #0006; padding: 4px; margin-bottom: 26px; }
+.tip-choices { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+.support-switch button, .tip-choices button {
+  background: transparent; cursor: pointer; color: #e7dac4; min-height: 46px; border-radius: 6px;
+  font-size: 15px; border: 1px solid transparent; padding: 4px;
+}
+.tip-choices button { border-color: #dfcc9e54; font-size: 17px; }
+.support-switch button[aria-pressed=true], .tip-choices button[aria-pressed=true] {
+  color: #ffedc7; background: #d9b47029; border-color: #dec28f;
+}
+.support-switch button:hover, .tip-choices button:hover { background: #d9b47038; }
+.tip-form fieldset { min-width: 0; border: none; padding: 0; margin: 0; }
+.tip-form legend { font-size: 16px; margin: 0 0 14px; padding: 0; }
+.tip-form > p, .tip-result p { font-size: 14px; line-height: 1.6; margin: 20px 0; }
+.tip-custom { display: grid; gap: 8px; margin-top: 15px; font-size: 14px; }
+.tip-custom input { background: #07060485; border: 1px solid #d6bc87; border-radius: 6px; width: 100%; min-width: 0; font-size: 18px; color: #fff; min-height: 48px; padding: 0 12px; }
+.tip-custom span { color: #ffcead; }
+.supporter-card .supporter-cta { font-size: 16px; min-height: 51px; margin: 12px 0; text-decoration: none; }
+.supporter-card .supporter-smallprint, .supporter-card .supporter-terms { font-size: 12px; margin: 12px 0 0; line-height: 1.6; }
+.supporter-card :is(.supporter-notice,.supporter-signin,.supporter-price-note) { font-size: 14px; line-height: 1.65; }
+.tip-result h2 { margin: 12px 0; color: #f5dfb6; font-size: 28px; font-weight: 400; }
+.tip-result p a { text-decoration: underline; }
+.supporter-footer { margin-top: 55px; font-size: 13px; }
+@media (max-width: 800px) {
+  .supporters-main { padding: 28px 18px calc(110px + env(safe-area-inset-bottom)); }
+  .supporters-intro { gap: 22px; }
+  .supporters-story h1 { font-size: clamp(35px,9vw,46px); margin: 12px 0; max-width: none; }
+  .supporters-story > p.supporter-lede { font-size: 15px; line-height: 1.5; margin: 0; }
+  .supporter-friend-scene { display: none; }
+  .supporter-card { padding: 17px; }
+  .support-switch { margin-bottom: 18px; }
+  .tip-choices { gap: 5px; }
+  .tip-choices button { font-size: 15px; }
+  .supporter-footer { margin-top: 30px; }
+}

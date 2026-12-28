@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   CalendarDays, ChevronDown, Clock3, MapPin, RotateCcw,
   ShieldAlert, ShieldCheck, SlidersHorizontal, X,
@@ -17,8 +17,6 @@ const MONTHS = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ]
-
-const PLACE_DEBOUNCE_MS = 400
 
 function ElevationInput({ label, metres, unitSystem, onChangeMetres }) {
   const asText = value => {
@@ -54,8 +52,11 @@ function ElevationInput({ label, metres, unitSystem, onChangeMetres }) {
 export default function Sidebar({
   filters,
   onChange,
+  placeText,
+  onPlaceChange,
+  onClear,
   sightingCount,
-  loading,
+  phase,
   species = [],
   variant = 'desktop',
   onClose,
@@ -67,7 +68,7 @@ export default function Sidebar({
   const advancedFilterCount = countAdvancedFilters(filters, currentMonth)
   const fruitingNow = filters.recent_days === 14
   const thisMonth = filters.month_min === currentMonth && filters.month_max === currentMonth
-  const [placeText, setPlaceText] = useState(filters.place ?? '')
+  const status = phase === 'waiting' ? 'Choose an area' : phase === 'loading' ? 'Loading observations…' : phase === 'error' ? 'Records unavailable' : null
   const { system: unitSystem, setSystem } = useUnitSystem()
 
   function set(key, value) {
@@ -86,13 +87,6 @@ export default function Sidebar({
     })
   }
 
-  useEffect(() => {
-    const term = placeText.trim()
-    if (term === (filters.place ?? '')) return undefined
-    const timer = window.setTimeout(() => onChange({ ...filters, place: term || undefined }), PLACE_DEBOUNCE_MS)
-    return () => window.clearTimeout(timer)
-  }, [placeText, filters, onChange])
-
   return (
     <aside className={`filter-panel filter-panel-${variant}`} aria-label="Map filters">
       <div className="panel-heading">
@@ -102,7 +96,7 @@ export default function Sidebar({
             <span className="mycelial-panel-kicker">Explore the library</span>
           </div>
           <h2 className="mycelial-panel-title">forage<span>.</span></h2>
-          <p>{loading ? 'Loading field records...' : `${sightingCount ?? 0} public field records on the map`}</p>
+          <p>{status ?? `${sightingCount ?? 0} public field records in this area`}</p>
         </div>
         {onClose && (
           <button className="icon-button" type="button" onClick={onClose} aria-label="Close filters">
@@ -155,7 +149,7 @@ export default function Sidebar({
 
         <div className="filter-group">
           <label htmlFor={`${idPrefix}-species`}>Species</label>
-          <select id={`${idPrefix}-species`} value={filters.species_id ?? ''} onChange={event => set('species_id', event.target.value || undefined)}>
+          <select id={`${idPrefix}-species`} value={filters.species_id ?? ''} onChange={event => onChange({ ...filters, species_id: event.target.value || undefined, taxon_id: undefined })}>
             <option value="">All mushrooms</option>
             {species.map(item => <option key={item.id} value={item.id}>{item.common_name}</option>)}
           </select>
@@ -163,7 +157,7 @@ export default function Sidebar({
 
         <div className="filter-group">
           <label htmlFor={`${idPrefix}-place`}>Country or region</label>
-          <input id={`${idPrefix}-place`} type="search" placeholder="Any place" value={placeText} onChange={event => setPlaceText(event.target.value)} />
+          <input id={`${idPrefix}-place`} type="search" placeholder="Any place" value={placeText} onChange={event => onPlaceChange(event.target.value)} />
           <p className="field-help">Matches the recorded locality, for example Chile or Bavaria</p>
         </div>
 
@@ -235,8 +229,8 @@ export default function Sidebar({
       </div>
 
       <div className="filter-footer">
-        <div><MapPin size={17} aria-hidden="true" /><span>{loading ? 'Updating map' : `${sightingCount ?? 0} shown`}</span></div>
-        <button type="button" onClick={() => onChange({ ...DEFAULT_FILTERS })} disabled={activeFilterCount === 0}>
+        <div><MapPin size={17} aria-hidden="true" /><span>{status ?? `${sightingCount ?? 0} shown`}</span></div>
+        <button type="button" onClick={onClear} disabled={activeFilterCount === 0 && !placeText}>
           <RotateCcw size={16} aria-hidden="true" /> Clear {activeFilterCount > 0 ? activeFilterCount : ''}
         </button>
       </div>
