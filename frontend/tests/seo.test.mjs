@@ -63,6 +63,27 @@ test('the home page serves the fungi library and the map has its own canonical p
   assert.equal(reference.pages.find(page => page.url === origin + '/map').text, origin + '/reference/map.md')
 })
 
+test('the fungi library ItemList matches all initial visible guide links in order', () => {
+  const home = pages.get('/')
+  const graph = JSON.parse(home('script[type="application/ld+json"]').text())['@graph']
+  const page = graph.find(item => item['@type'] === 'CollectionPage')
+  const list = page.mainEntity
+  assert.equal(list['@type'], 'ItemList')
+  const links = home('.guide-species-card h2 a').toArray().map(element => ({
+    name: home(element).text().trim(),
+    url: new URL(home(element).attr('href'), origin).href,
+  }))
+  assert.equal(list.numberOfItems, links.length)
+  assert.equal(new Set(links.map(link => link.url)).size, links.length)
+  assert.deepEqual(list.itemListElement, links.map((link, index) => ({
+    '@type': 'ListItem', position: index + 1, ...link,
+  })))
+  for (const { url } of links) assert.ok(pages.has(new URL(url).pathname), url)
+
+  const about = JSON.parse(pages.get('/about')('script[type="application/ld+json"]').text())['@graph']
+  assert.ok(!about.some(item => item.mainEntity?.['@type'] === 'ItemList'))
+})
+
 test('every canonical page has readable HTML, unique metadata, one canonical, and valid structured data', () => {
   const titles = new Set()
   for (const [path, $] of pages) {

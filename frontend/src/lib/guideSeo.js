@@ -163,6 +163,19 @@ export function guideStructuredData(pathname) {
         description: metadata.description,
         url: canonical,
         isPartOf: { '@id': website['@id'] },
+        ...(metadata.path === '/' ? {
+          mainEntity: {
+            '@type': 'ItemList',
+            name: 'Mushroom guides',
+            numberOfItems: speciesGuides.length,
+            itemListElement: speciesGuides.map((species, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: species.common_name,
+              url: `${GUIDE_SITE_URL}/learn/species/${species.slug}`,
+            })),
+          },
+        } : {}),
       }],
     }
   }
