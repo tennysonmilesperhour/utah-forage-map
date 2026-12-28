@@ -94,6 +94,7 @@ function GuideLayout({ children, section = 'library' }) {
       <GuideHeader section={section} />
       <div id="guide-content" tabIndex="-1" />
       {children}
+      <div data-privacy-invite="" />
       <DataFreshness />
       <GuideFooter />
     </div>
@@ -267,6 +268,7 @@ function GuideHome({ summaries, updatedAt }) {
           <div><Sprout size={19} aria-hidden="true" /><span><strong>Live evidence</strong>Recent reviewed observations</span></div>
         </section>
 
+        <div data-privacy-invite="" />
         <section className="species-browser" id="browse-species" ref={results} tabIndex={-1} aria-label="Mushroom guide results">
           <div className="species-browser-heading">
             <div><p className="eyebrow">Current catalogue</p><h2>Browse mushroom guides</h2></div>

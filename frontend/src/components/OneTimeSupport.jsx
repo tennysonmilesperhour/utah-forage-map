@@ -18,6 +18,7 @@ export default function OneTimeSupport({ params, collection, available, goToStri
     queryFn: async ({ signal }) => (await axios.post('/api/billing/tip/confirm', { session_id: session }, { signal, timeout: 20000 })).data,
   })
   const tip = useMutation({
+    mutationKey: ['one-time-tip'],
     mutationFn: async () => {
       if (attempt.current?.amount_cents !== amount) {
         attempt.current = { amount_cents: amount, attempt_id: crypto.randomUUID(), collection }
@@ -60,7 +61,7 @@ export default function OneTimeSupport({ params, collection, available, goToStri
         {custom && !amount && <span role="alert">Enter $1 to $500 with up to two decimal places.</span>}
       </label>}
     </fieldset>
-    <p>No account needed. You’ll pay once through Stripe.</p>
+    <p>Pay once via Stripe. No login needed.</p>
     {tip.isError && <p className="supporter-notice" role="alert">{tip.error.response?.status === 429
       ? 'Too many attempts. Please wait ten minutes before trying again.'
       : 'We couldn’t open Stripe. Check your connection and try again, or contact us below.'}</p>}

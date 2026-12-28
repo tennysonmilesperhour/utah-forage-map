@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { ArrowUpRight, Check, Crown, Gift, Heart, Share2, Users } from 'lucide-react'
 import OneTimeSupport from './components/OneTimeSupport'
@@ -87,7 +87,8 @@ export default function SupportersApp() {
     cache.invalidateQueries({ queryKey: ['supporters'] })
   }, [confirmation.data, userId, cache])
 
-  const busy = checkout.isPending || portal.isPending
+  const openingTip = useIsMutating({ mutationKey: ['one-time-tip'] })
+  const busy = checkout.isPending || portal.isPending || openingTip > 0
   const error = checkout.error || portal.error || preference.error || confirmation.error
   const navigateHerbs = view => window.location.assign(herbHref(view, true))
   const shareSupport = async () => {
@@ -155,6 +156,7 @@ export default function SupportersApp() {
           : publicList.data?.supporters.length ? <ul className="supporter-names">{publicList.data.supporters.map(person => <li key={person.name}><span className="supporter-avatar supporter-gilded" aria-hidden="true">{person.name.slice(0, 1).toUpperCase()}</span><div><strong>{person.name}</strong><small>Supporter since {dateLabel(person.since)}</small></div></li>)}</ul> : <div className="supporter-wall-empty"><BotanicalSpecimen collection={herbs ? 'herbs' : 'fungi'} /><p>A new circle, with room to grow.<br /><span>Supporters who choose to be listed will appear here.</span></p></div>}
         {publicList.data?.total > 60 && <div className="supporter-pagination"><button disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 60))}>Previous</button><span>{offset + 1}–{Math.min(offset + 60, publicList.data.total)} of {publicList.data.total}</span><button disabled={offset + 60 >= publicList.data.total} onClick={() => setOffset(offset + 60)}>Next</button></div>}
       </section>}
+      <div data-privacy-invite="" />
       <footer className="supporter-footer"><div><MakerCredit /></div><nav aria-label="Supporter information"><a href="/privacy">Privacy</a><a href="mailto:morphiclabsdata@gmail.com">Payment help</a><a href={herbs ? '/herbs' : '/'}>Back to the collection <ArrowUpRight size={14} /></a></nav></footer>
     </main>
     {authMode && <AuthDialog mode={authMode} context={herbs ? 'herbs' : 'fungi'} onClose={() => setAuthMode(null)} onAuthenticated={() => setAuthMode(null)} />}

@@ -8,6 +8,7 @@ export function tipCents(input) {
 
 export function supportMode(params, membership, selected) {
   if (params.get('tip') === 'returned') return 'once'
+  if (params.get('tip') === 'canceled') return selected || 'once'
   if (params.has('billing') || params.has('checkout') || membership?.active || membership?.can_manage) return selected || 'annual'
   return selected || 'once'
 }

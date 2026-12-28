@@ -369,3 +369,20 @@ body:has(.analytics-consent) .mycelial-theme .guest-prompt { display: none; }
 
 .open-data-page code { overflow-wrap: anywhere; word-break: break-word; }
 .open-data-page .trust-sections article { min-width: 0; }
+
+#root [data-privacy-invite] .analytics-consent,
+#root [data-privacy-invite] .analytics-settings {
+  position: static;
+  margin: 20px auto;
+}
+#root [data-privacy-invite] .analytics-consent {
+  width: min(690px, calc(100% - 28px));
+  background: var(--consent-solid);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#root [data-privacy-invite] .analytics-settings { width: auto; padding-inline: 12px; }
+#root [data-privacy-invite] .analytics-settings span { display: inline; }
+@media (min-width: 720px) {
+  [data-privacy-invite] .analytics-consent { grid-template-columns: 1fr auto; align-items: center; }
+}
