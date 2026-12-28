@@ -25,6 +25,7 @@ from app.models import (
     Species, User, UserSession, Verification,
 )
 from app.herbs import HERB_PROFILES, HERBS_BY_SLUG, harvest_months, moon_context, zone_readiness
+from app.public_records import exclude_demo_events, exclude_demo_finds, exclude_demo_groups, exclude_demo_sightings
 from app.privacy import MAX_OFFSET_MILES, MILES_PER_DEGREE, normalize_longitude, public_coordinates, public_sighting
 from app.regions import REGIONS, get_region
 from app.schemas import (
@@ -118,6 +119,7 @@ def now() -> datetime:
 def region_sighting_query(db: Session, region, include_historical: bool = False):
     west, south, east, north = region["bounds"]
     query = db.query(Sighting).options(joinedload(Sighting.species)).filter(
+        exclude_demo_sightings(),
         Sighting.latitude.between(south, north),
         Sighting.longitude.between(west, east),
         Sighting.location_privacy != "private",
@@ -942,7 +944,7 @@ def vote_for_guide_request(
 
 @app.get("/api/community/finds", response_model=list[CommunityFindRead])
 def list_community_finds(limit: int = Query(6, le=50), db: Session = Depends(get_db)):
-    return db.query(CommunityFind).filter(CommunityFind.published == True).order_by(
+    return db.query(CommunityFind).filter(CommunityFind.published == True, exclude_demo_finds()).order_by(
         CommunityFind.reviewed.desc(), CommunityFind.created_at.desc()
     ).limit(limit).all()
 
@@ -950,7 +952,7 @@ def list_community_finds(limit: int = Query(6, le=50), db: Session = Depends(get
 @app.get("/api/community/events", response_model=list[CommunityEventRead])
 def list_community_events(limit: int = Query(6, le=50), db: Session = Depends(get_db)):
     return db.query(CommunityEvent).filter(
-        CommunityEvent.published == True, CommunityEvent.starts_on >= date.today()
+        CommunityEvent.published == True, CommunityEvent.starts_on >= date.today(), exclude_demo_events()
     ).order_by(
         CommunityEvent.starts_on.asc()
     ).limit(limit).all()
@@ -958,7 +960,7 @@ def list_community_events(limit: int = Query(6, le=50), db: Session = Depends(ge
 
 @app.get("/api/community/clubs", response_model=list[ForageClubRead])
 def list_forage_clubs(limit: int = Query(6, le=50), db: Session = Depends(get_db)):
-    return db.query(ForageClub).filter(ForageClub.published == True).order_by(
+    return db.query(ForageClub).filter(ForageClub.published == True, exclude_demo_groups()).order_by(
         ForageClub.region.asc(), ForageClub.name.asc()
     ).limit(limit).all()
 
@@ -986,6 +988,7 @@ def list_community_activity(limit: int = Query(12, ge=1, le=50), db: Session = D
 @app.get("/api/community/summary", response_model=CommunitySummaryRead)
 def community_summary(db: Session = Depends(get_db)):
     public_filters = (
+        exclude_demo_sightings(),
         Sighting.review_status == "approved",
         Sighting.verified == True,
         Sighting.location_privacy != "private",
@@ -1280,6 +1283,7 @@ def list_sightings(
     db: Session = Depends(get_db),
 ):
     query = db.query(Sighting).options(joinedload(Sighting.species)).filter(
+        exclude_demo_sightings(),
         Sighting.review_status == "approved", Sighting.location_privacy != "private"
     )
     if species_id:
@@ -1351,6 +1355,7 @@ def get_sighting_record(sighting_id: UUID, db: Session = Depends(get_db)):
         joinedload(Sighting.verifications),
         joinedload(Sighting.crawled_sources),
     ).filter(
+        exclude_demo_sightings(),
         Sighting.id == sighting_id,
         Sighting.review_status == "approved",
         Sighting.location_privacy != "private",
@@ -1375,6 +1380,7 @@ def verify_sighting(
         joinedload(Sighting.verifications),
         joinedload(Sighting.crawled_sources),
     ).filter(
+        exclude_demo_sightings(),
         Sighting.id == sighting_id,
         Sighting.review_status == "approved",
         Sighting.location_privacy != "private",
@@ -1491,7 +1497,7 @@ def save_location(payload: SavedLocationCreate, user: User = Depends(get_current
     if not values["title"]:
         raise HTTPException(status_code=422, detail="A saved place needs a title")
     if payload.sighting_id:
-        sighting = db.get(Sighting, payload.sighting_id)
+        sighting = db.query(Sighting).filter(Sighting.id == payload.sighting_id, exclude_demo_sightings()).one_or_none()
         if sighting is None or sighting.review_status != "approved" or sighting.location_privacy == "private":
             raise HTTPException(status_code=404, detail="Observation not found")
         existing = db.query(SavedLocation).filter(
