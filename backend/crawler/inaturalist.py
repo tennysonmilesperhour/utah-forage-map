@@ -3,7 +3,7 @@ import time
 from datetime import date, datetime, timedelta
 
 import httpx
-from sqlalchemy import func
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import joinedload
 
 from app.models import CrawledSource, ObservationPhoto, Sighting, SourceSync, Species, User
@@ -23,6 +23,12 @@ MAX_PAGES_PER_RUN = 18
 # until it drains. 40 pages is about 2.5 minutes of work, well inside the
 # function limit, and lets a bulk update finish in two or three daily runs.
 INCREMENTAL_MAX_PAGES = 40
+# Match the existing incremental ceiling, with smaller committed batches for
+# reconciliation because it can contain many more new observations.
+RECONCILE_MAX_PAGES = 40
+RECONCILE_CHUNK_PAGES = 8
+RECONCILE_PRIORITY_PAGES = 18
+RECONCILE_SECONDS = 200
 # Long enough that a live invocation is not started twice, short enough that a
 # killed run can be retried the same day. A recorded error is always retryable.
 IN_FLIGHT_WINDOW = timedelta(minutes=5)
@@ -77,6 +83,7 @@ def fetch_observations(
     sleeper=time.sleep,
     updated_since=None,
     descending=False,
+    deadline=None,
 ):
     per_page = min(max(per_page, 1), PAGE_SIZE)
     params = {
@@ -97,6 +104,8 @@ def fetch_observations(
     complete = False
 
     for page_index in range(max_pages):
+        if deadline is not None and time.monotonic() >= deadline:
+            break
         if page_index:
             sleeper(1.05)
         page_params = {**params}
@@ -105,7 +114,15 @@ def fetch_observations(
         response = client.get(INATURALIST_URL, params=page_params)
         response.raise_for_status()
         payload = response.json()
-        page = payload.get("results", [])
+        page = payload.get("results")
+        if not isinstance(page, list):
+            raise RuntimeError("iNaturalist returned an invalid observations page")
+        if next_cursor is not None and any(
+            not isinstance(item.get("id"), int) or
+            (item["id"] >= next_cursor if descending else item["id"] <= next_cursor)
+            for item in page
+        ):
+            raise RuntimeError("iNaturalist returned observations outside the requested cursor")
         if page_index == 0:
             total_results = int(payload.get("total_results", len(page)))
         observations.extend(page)
@@ -162,7 +179,7 @@ def import_observation_batch(db, observations, species_by_taxon_id, crawled_at):
     existing_sources = {
         item.source_url: item
         for item in db.query(CrawledSource)
-        .options(joinedload(CrawledSource.sighting))
+        .options(joinedload(CrawledSource.sighting).selectinload(Sighting.photos))
         .filter(
             CrawledSource.source_name == SOURCE_NAME,
             CrawledSource.source_url.in_(source_urls),
@@ -229,7 +246,9 @@ def import_observation_batch(db, observations, species_by_taxon_id, crawled_at):
             setattr(sighting, key, value)
         sync_observation_photos(sighting, observation, source_url)
         source.raw_data = raw_data
-        source.crawled_at = crawled_at
+        # A reconciliation can be older than the intervening incremental
+        # imports. Never undo their evidence that the source was still present.
+        source.crawled_at = max(source.crawled_at or crawled_at, crawled_at)
         if changed:
             updated += 1
         else:
@@ -248,29 +267,38 @@ def import_observation_batch(db, observations, species_by_taxon_id, crawled_at):
     }
 
 
-def retire_missing_observations(db, cycle_started_at, fetched_total):
-    tracked_count = db.query(func.count(CrawledSource.id)).filter(
-        CrawledSource.source_name == SOURCE_NAME
-    ).scalar()
+def retire_missing_observations(db, cycle_started_at, fetched_total, window_start=None, taxon_ids=None):
+    active = or_(Sighting.verified.is_(True), Sighting.review_status == "approved")
+    covered = Sighting.species_id.in_(
+        select(Species.id).where(Species.inaturalist_taxon_id.in_(taxon_ids))
+    ) if taxon_ids is not None else True
+    tracked = db.query(func.count(CrawledSource.id)).join(
+        Sighting, Sighting.id == CrawledSource.sighting_id
+    ).filter(CrawledSource.source_name == SOURCE_NAME, active, covered)
+    # Archived and out-of-window records accumulate over time. They are not
+    # a valid denominator for testing a rolling-window upstream result.
+    if window_start is not None:
+        tracked = tracked.filter(Sighting.found_on >= window_start)
+    tracked_count = tracked.scalar()
     if tracked_count >= 20 and fetched_total < tracked_count / 2:
         raise RuntimeError(
             "iNaturalist returned fewer than half of the previously tracked observations; "
             "refusing to retire records from a suspiciously small result set"
         )
 
-    stale_sources = db.query(CrawledSource).options(joinedload(CrawledSource.sighting)).filter(
+    stale_ids = select(CrawledSource.sighting_id).where(
         CrawledSource.source_name == SOURCE_NAME,
         CrawledSource.crawled_at < cycle_started_at,
-    ).all()
-    retired = 0
-    for source in stale_sources:
-        sighting = source.sighting
-        if sighting and (sighting.verified or sighting.review_status == "approved"):
-            sighting.verified = False
-            sighting.review_status = "rejected"
-            sighting.review_notes = "Outside the current 90-day research-grade iNaturalist window."
-            retired += 1
-    return retired
+    )
+    # Don't materialize all old observations and ORM relationships at once.
+    # The scope filter also protects taxa registered after the scan started.
+    return db.query(Sighting).filter(
+        Sighting.id.in_(stale_ids), active, covered,
+    ).update({
+        Sighting.verified: False,
+        Sighting.review_status: "rejected",
+        Sighting.review_notes: "Outside the current 90-day research-grade iNaturalist window.",
+    }, synchronize_session=False)
 
 
 def _naive(value):
@@ -306,7 +334,7 @@ def parse_cycle(sync):
         result = json.loads(sync.last_result)
     except (TypeError, ValueError):
         return None
-    if result.get("status") != "in_progress":
+    if not isinstance(result, dict) or result.get("status") != "in_progress":
         return None
     try:
         return {
@@ -318,7 +346,52 @@ def parse_cycle(sync):
         return None
 
 
-def run_scheduled_import(db, force=False, client=None, sleeper=time.sleep, now=None):
+def load_species(db):
+    return {
+        row.inaturalist_taxon_id: row
+        for row in db.query(Species).filter(Species.inaturalist_taxon_id.is_not(None)).all()
+    }
+
+
+def previous_result(sync):
+    try:
+        result = json.loads(sync.last_result or "{}")
+        return result if isinstance(result, dict) else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+def priority_taxa(db, taxon_ids, window_start):
+    """Give taxa with no recent sourced sightings an early, bounded look."""
+    present = {
+        taxon for (taxon,) in db.query(Species.inaturalist_taxon_id).join(
+            Sighting, Sighting.species_id == Species.id
+        ).filter(
+            Species.inaturalist_taxon_id.in_(taxon_ids),
+            Sighting.source == SOURCE_NAME,
+            Sighting.review_status == "approved",
+            Sighting.found_on >= window_start,
+        ).distinct()
+    }
+    return [taxon for taxon in taxon_ids if taxon not in present]
+
+
+def save_reconcile_progress(db, sync, cycle, now):
+    result = {
+        **cycle,
+        "status": "in_progress",
+        "complete": False,
+        "cycle_started_at": cycle["cycle_started_at"].isoformat(),
+        "window_start": cycle["window_start"].isoformat(),
+        "last_batch_at": now.isoformat(),
+    }
+    sync.last_result = json.dumps(result)
+    db.commit()
+    return result
+
+
+def run_scheduled_import(db, force=False, client=None, sleeper=time.sleep, now=None,
+                         page_budget=RECONCILE_MAX_PAGES):
     now = now or datetime.utcnow()
     sync = db.get(SourceSync, SOURCE_NAME)
     if sync is None:
@@ -326,22 +399,36 @@ def run_scheduled_import(db, force=False, client=None, sleeper=time.sleep, now=N
         db.add(sync)
         db.flush()
 
-    cycle = parse_cycle(sync)
+    if not force and run_still_in_flight(sync, now):
+        return {"status": "skipped", "reason": "already_running"}
+
+    species_by_taxon_id = load_species(db)
+    taxon_ids = sorted(species_by_taxon_id)
+    if not taxon_ids:
+        raise RuntimeError("No iNaturalist taxon IDs are configured in the species catalogue")
+    previous = previous_result(sync)
+    # A cursor only describes the exact query that produced it. Older cycles
+    # did not store their taxon IDs, so those cursors cannot be proved safe.
+    scope_changed = bool(sync.last_result or sync.last_succeeded_at) and previous.get("taxon_ids") != taxon_ids
+    cycle = None if scope_changed else parse_cycle(sync)
     next_run_at = sync.last_succeeded_at + SYNC_INTERVAL if sync.last_succeeded_at else None
-    if not force and cycle is None and next_run_at and now < next_run_at:
+    if not force and not scope_changed and cycle is None and next_run_at and now < next_run_at:
         return {
             "status": "skipped",
             "reason": "not_due",
             "last_succeeded_at": sync.last_succeeded_at.isoformat(),
             "next_run_at": next_run_at.isoformat(),
         }
-    if not force and run_still_in_flight(sync, now):
-        return {"status": "skipped", "reason": "already_running"}
-
     if cycle is None:
+        window_start = (now - ROLLING_WINDOW).date()
+        priority = priority_taxa(db, taxon_ids, window_start) if scope_changed else []
         cycle = {
             "cycle_started_at": now,
-            "window_start": (now - ROLLING_WINDOW).date(),
+            "window_start": window_start,
+            "taxon_ids": taxon_ids,
+            "priority_remaining": priority,
+            "priority_total": len(priority),
+            "priority_imported": 0,
             "cursor": None,
             "fetched": 0,
             "available": 0,
@@ -355,55 +442,80 @@ def run_scheduled_import(db, force=False, client=None, sleeper=time.sleep, now=N
     sync.last_error = None
     db.commit()
 
-    species_by_taxon_id = {
-        item.inaturalist_taxon_id: item
-        for item in db.query(Species).filter(Species.inaturalist_taxon_id.is_not(None)).all()
-    }
-    if not species_by_taxon_id:
-        raise RuntimeError("No iNaturalist taxon IDs are configured in the species catalogue")
-
     owns_client = client is None
     client = client or httpx.Client(headers=REQUEST_HEADERS, timeout=25)
+    deadline = time.monotonic() + RECONCILE_SECONDS
     try:
-        observations, available, complete, cursor = fetch_observations(
-            client,
-            sorted(species_by_taxon_id),
-            window_start=cycle["window_start"],
-            cursor=cycle.get("cursor"),
-            sleeper=sleeper,
-        )
-        batch = import_observation_batch(
-            db,
-            observations,
-            species_by_taxon_id,
-            crawled_at=cycle["cycle_started_at"],
-        )
-        cycle["cursor"] = cursor
-        cycle["last_batch_at"] = now.isoformat()
-        cycle["fetched"] += len(observations)
-        cycle["available"] = max(cycle.get("available", 0), available)
-        for key in ("imported", "updated", "unchanged", "skipped"):
-            cycle[key] += batch[key]
+        pages_left = max(1, min(page_budget, RECONCILE_MAX_PAGES))
+        requests_started = False
+        result = None
 
-        sync = db.get(SourceSync, SOURCE_NAME)
-        if not complete:
-            result = {
-                **cycle,
-                "status": "in_progress",
-                "cycle_started_at": cycle["cycle_started_at"].isoformat(),
-                "window_start": cycle["window_start"].isoformat(),
+        # On scope expansion, ask for up to one newest-ID page per sparse
+        # taxon. This is an additive preview, separate from the full scan and
+        # its retirement guard. A true zero is fine; the next taxon gets a turn.
+        for _ in range(min(RECONCILE_PRIORITY_PAGES, pages_left)):
+            remaining = cycle["priority_remaining"]
+            if not remaining or time.monotonic() >= deadline:
+                break
+            if requests_started:
+                sleeper(1.05)
+            observations, _, _, _ = fetch_observations(
+                client, [remaining[0]], cycle["window_start"],
+                descending=True, max_pages=1, sleeper=sleeper,
+            )
+            requests_started = True
+            batch = import_observation_batch(db, observations, species_by_taxon_id, crawled_at=now)
+            cycle["priority_imported"] += batch["imported"]
+            cycle["priority_remaining"] = remaining[1:]
+            pages_left -= 1
+            result = save_reconcile_progress(db, sync, cycle, now)
+
+        complete = False
+        while pages_left > 0 and time.monotonic() < deadline:
+            if requests_started:
+                sleeper(1.05)
+            chunk = min(RECONCILE_CHUNK_PAGES, pages_left)
+            observations, available, complete, cursor = fetch_observations(
+                client, taxon_ids, cycle["window_start"], cursor=cycle["cursor"],
+                descending=True, max_pages=chunk, sleeper=sleeper, deadline=deadline,
+            )
+            requests_started = True
+            batch = import_observation_batch(
+                db, observations, species_by_taxon_id, crawled_at=cycle["cycle_started_at"],
+            )
+            cycle["cursor"] = cursor
+            cycle["fetched"] += len(observations)
+            cycle["available"] = max(cycle["available"], available)
+            for key in ("imported", "updated", "unchanged", "skipped"):
+                cycle[key] += batch[key]
+            pages_left -= chunk
+            del observations
+            if complete:
+                break
+            result = save_reconcile_progress(db, sync, cycle, now)
+            db.expunge_all()
+            sync = db.get(SourceSync, SOURCE_NAME)
+            species_by_taxon_id = {
+                key: species for key, species in load_species(db).items() if key in taxon_ids
             }
-            sync.last_result = json.dumps(result)
-            db.commit()
+
+        if not complete:
+            result = result or save_reconcile_progress(db, sync, cycle, now)
+            print(json.dumps({"event": "inaturalist_reconciliation", **result}))
             return result
 
-        retired = retire_missing_observations(db, cycle["cycle_started_at"], cycle["fetched"])
+        retired = retire_missing_observations(
+            db, cycle["cycle_started_at"], cycle["fetched"],
+            window_start=cycle["window_start"], taxon_ids=taxon_ids,
+        )
         result = {
             **cycle,
             "status": "ok",
             "complete": True,
             "cursor": None,
             "retired": retired,
+            "priority_remaining": [],
+            "last_batch_at": now.isoformat(),
             "cycle_started_at": cycle["cycle_started_at"].isoformat(),
             "window_start": cycle["window_start"].isoformat(),
             "last_succeeded_at": now.isoformat(),
@@ -412,6 +524,7 @@ def run_scheduled_import(db, force=False, client=None, sleeper=time.sleep, now=N
         sync.last_succeeded_at = now
         sync.last_result = json.dumps(result)
         db.commit()
+        print(json.dumps({"event": "inaturalist_reconciliation", **result}))
         return result
     except Exception as error:
         db.rollback()
@@ -442,6 +555,8 @@ def run_incremental_import(db, client=None, sleeper=time.sleep, now=None):
         db.flush()
     if run_still_in_flight(sync, now):
         return {"status": "skipped", "reason": "already_running"}
+    species = load_species(db)
+    taxon_ids = sorted(species)
     cycle = parse_cycle(sync)
     if cycle is None:
         try:
@@ -453,14 +568,18 @@ def run_incremental_import(db, client=None, sleeper=time.sleep, now=None):
             "cycle_started_at": now, "window_start": (now - ROLLING_WINDOW).date(),
             "updated_since": (covered - timedelta(hours=2)).isoformat(),
             "cursor": None, "fetched": 0,
+            "taxon_ids": taxon_ids,
         }
+    elif cycle.get("taxon_ids") != taxon_ids:
+        # Keep the frozen changed-since bound and do not advance coverage
+        # across pages that belonged to a different catalogue.
+        cycle.update(cursor=None, fetched=0, taxon_ids=taxon_ids)
     sync.last_started_at = now
     sync.last_error = None
     db.commit()
     owns_client = client is None
     client = client or httpx.Client(headers=REQUEST_HEADERS, timeout=25)
     try:
-        species = {item.inaturalist_taxon_id: item for item in db.query(Species).filter(Species.inaturalist_taxon_id.is_not(None)).all()}
         if not species:
             raise RuntimeError("No iNaturalist taxon IDs are configured")
         # Fetch and import in chunks of MAX_PAGES_PER_RUN pages, committing the
@@ -475,7 +594,7 @@ def run_incremental_import(db, client=None, sleeper=time.sleep, now=None):
         while pages_left > 0 and not complete:
             chunk = min(MAX_PAGES_PER_RUN, pages_left)
             observations, chunk_available, complete, cursor = fetch_observations(
-                client, sorted(species), cycle["window_start"], cursor=cursor,
+                client, taxon_ids, cycle["window_start"], cursor=cursor,
                 updated_since=datetime.fromisoformat(cycle["updated_since"]),
                 descending=True, sleeper=sleeper, max_pages=chunk,
             )
@@ -503,7 +622,7 @@ def run_incremental_import(db, client=None, sleeper=time.sleep, now=None):
             # Drop the imported rows from the session so the next chunk starts lean.
             db.expunge_all()
             sync = db.get(SourceSync, INCREMENTAL_SOURCE)
-            species = {item.inaturalist_taxon_id: item for item in db.query(Species).filter(Species.inaturalist_taxon_id.is_not(None)).all()}
+            species = load_species(db)
         print(json.dumps({"event": "inaturalist_incremental", **result}))
         return result
     except Exception as error:

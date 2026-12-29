@@ -27,9 +27,16 @@ class FakeClient:
 
     def get(self, _url, params):
         self.calls += 1
-        id_above = int(params.get("id_above", 0))
         per_page = int(params["per_page"])
-        results = [item for item in self.observations if item["id"] > id_above][:per_page]
+        if params.get("order") == "desc":
+            id_below = int(params.get("id_below", 2**63))
+            matches = sorted((item for item in self.observations if item["id"] < id_below),
+                             key=lambda item: item["id"], reverse=True)
+        else:
+            id_above = int(params.get("id_above", 0))
+            matches = sorted((item for item in self.observations if item["id"] > id_above),
+                             key=lambda item: item["id"])
+        results = matches[:per_page]
         return FakeResponse({"total_results": len(self.observations), "results": results})
 
 
@@ -169,6 +176,7 @@ def main():
             client=FakeClient(global_observations),
             sleeper=lambda _seconds: None,
             now=started_at + timedelta(days=42),
+            page_budget=18,
         )
         assert partial_cycle["status"] == "in_progress"
         assert partial_cycle["fetched"] == 3600
